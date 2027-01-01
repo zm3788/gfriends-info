@@ -6,6 +6,16 @@ name: Actor sync
 on:
   schedule:
     - cron: "0 */6 * * *"
+  # 代码改动时跑一次小批量,用来验证适配器/分片写入是否还正常。
+  # 只盯代码路径: 自动提交只碰 data/ 和 state/,不会触发自己。
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/actor-sync.yml"
+      - "scraper/**"
+      - "tools/**"
+      - "tests/**"
+      - "pyproject.toml"
   workflow_dispatch:
     inputs:
       limit:
@@ -59,7 +69,7 @@ jobs:
 
       - name: Sync
         env:
-          LIMIT: ${{ github.event.inputs.limit || '200' }}
+          LIMIT: ${{ github.event.inputs.limit || (github.event_name == 'push' && '20' || '200') }}
           SITES: ${{ github.event.inputs.sites || 'minnano,wikipedia' }}
           SKIP_L1: ${{ github.event.inputs.skip_l1 }}
           DRY_RUN: ${{ github.event.inputs.dry_run }}
