@@ -1,173 +1,71 @@
 {
-  "at": "2027-01-01T04:45:46Z",
-  "command": "probe",
-  "stage": "probe",
-  "sample": "三上悠亜",
-  "candidates": 5,
-  "results": [
-    {
-      "site": "wikidata",
-      "stage": "home",
-      "url": "https://www.wikidata.org/wiki/Main_Page",
-      "ok": false,
-      "error": "https://www.wikidata.org/wiki/Main_Page 状态 404",
-      "seconds": 0.3
-    },
-    {
-      "site": "wikidata",
-      "stage": "search",
-      "url": "https://www.wikidata.org/w/api.php?action=wbsearchentities&search=%E4%B8%89%E4%B8%8A%E6%82%A0%E4%BA%9C&language=ja&format=json&limit=3",
-      "ok": true,
-      "bytes": 606,
-      "name_present": false,
-      "paths": [],
-      "body": {
-        "searchinfo": {
-          "search": "三上悠亜"
-        },
-        "search": [
-          {
-            "id": "Q22128111",
-            "title": "Q22128111",
-            "pageid": 24158419,
-            "concepturi": "http://www.wikidata.org/entity/Q22128111",
-            "repository": "wikidata",
-            "url": "//www.wikidata.org/wiki/Q22128111",
-            "display": {
-              "label": {
-                "value": "Yua Mikami",
-                "language": "en"
-              },
-              "description": {
-                "value": "Japanese singer and former AV actress (born 1993)",
-                "language": "en"
-              }
-            },
-            "label": "Yua Mikami",
-            "description": "Japanese singer and former AV actress (born 1993)",
-            "match": {
-              "type": "label",
-              "language": "ja",
-              "text": "三上悠亜"
-            },
-            "aliases": [
-              "三上悠亜"
-            ]
-          }
-        ],
-        "success": 1
+  "at": "2027-01-01T04:49:11Z",
+  "command": "sync",
+  "sites": [
+    "wikipedia",
+    "wikidata",
+    "javbus"
+  ],
+  "due_names": 30,
+  "l2": {
+    "names": 30,
+    "filled": 0,
+    "updated": 30,
+    "miss": 0,
+    "skipped": 0,
+    "site_outage": 0,
+    "site_failures": 0,
+    "sites_detail": {
+      "wikipedia": {
+        "record": 28,
+        "none": 2,
+        "error": 0,
+        "breaker": 0
       },
-      "seconds": 0.1
+      "wikidata": {
+        "record": 30,
+        "none": 0,
+        "error": 0,
+        "breaker": 0
+      },
+      "javbus": {
+        "record": 0,
+        "none": 30,
+        "error": 0,
+        "breaker": 0
+      }
     },
-    {
-      "site": "javdatabase",
-      "stage": "home",
-      "url": "https://www.javdatabase.com/",
-      "ok": true,
-      "bytes": 19809,
-      "title": null,
-      "paths": [],
-      "looks_blocked": false,
-      "seconds": 0.5
+    "stage": "l2",
+    "total": 32556,
+    "seconds": 65.4
+  },
+  "errors": [],
+  "site_health": {
+    "minnano": {
+      "fail_streak": 3,
+      "last_error": "https://www.minnano-av.com/search_result.php?search_scope=actress&search_word=JULIA 状态 403",
+      "last_failure": "2027-01-01T04:25:40Z",
+      "skip_until": "2027-01-01T05:25:40Z"
     },
-    {
-      "site": "javdatabase",
-      "stage": "search",
-      "url": "https://www.javdatabase.com/?s=%E4%B8%89%E4%B8%8A%E6%82%A0%E4%BA%9C",
-      "ok": true,
-      "bytes": 12450,
-      "name_present": false,
-      "paths": [],
-      "seconds": 0.4
+    "wikipedia": {
+      "fail_streak": 0,
+      "skip_until": null,
+      "last_ok": "2027-01-01T04:49:09Z"
     },
-    {
-      "site": "avbase",
-      "stage": "home",
-      "url": "https://avbase.net/",
-      "ok": true,
-      "bytes": 39850,
-      "title": null,
-      "paths": [],
-      "looks_blocked": false,
-      "seconds": 0.1
+    "javdb": {
+      "fail_streak": 0,
+      "skip_until": null,
+      "last_ok": "2027-01-01T04:30:13Z"
     },
-    {
-      "site": "avbase",
-      "stage": "search",
-      "url": "https://avbase.net/search?q=%E4%B8%89%E4%B8%8A%E6%82%A0%E4%BA%9C",
-      "ok": true,
-      "bytes": 6369,
-      "name_present": false,
-      "paths": [],
-      "seconds": 0.2
+    "wikidata": {
+      "fail_streak": 0,
+      "skip_until": null,
+      "last_ok": "2027-01-01T04:49:09Z"
     },
-    {
-      "site": "javbus",
-      "stage": "home",
-      "url": "https://www.javbus.com/",
-      "ok": true,
-      "bytes": 21246,
-      "title": "Age Verification JavBus - JavBus",
-      "paths": [
-        "/css/bootstrap.min.css",
-        "/css/bootstrap-theme.min.css",
-        "/css/magnific-popup.css",
-        "/",
-        "/uncensored",
-        "/genre",
-        "/uncensored/genre",
-        "/actresses",
-        "/uncensored/actresses",
-        "/genre/hd",
-        "/genre/sub",
-        "/doc/terms"
-      ],
-      "looks_blocked": false,
-      "seconds": 0.1
-    },
-    {
-      "site": "javbus",
-      "stage": "search",
-      "url": "https://www.javbus.com/searchstar/%E4%B8%89%E4%B8%8A%E6%82%A0%E4%BA%9C",
-      "ok": true,
-      "bytes": 22268,
-      "name_present": false,
-      "paths": [
-        "/css/bootstrap.min.css",
-        "/css/bootstrap-theme.min.css",
-        "/css/magnific-popup.css",
-        "/",
-        "/uncensored",
-        "/genre",
-        "/uncensored/genre",
-        "/actresses",
-        "/uncensored/actresses",
-        "/genre/hd",
-        "/genre/sub",
-        "/doc/terms"
-      ],
-      "seconds": 0.1
-    },
-    {
-      "site": "av-wiki",
-      "stage": "home",
-      "url": "https://av-wiki.net/",
-      "ok": true,
-      "bytes": 28500,
-      "title": null,
-      "paths": [],
-      "looks_blocked": false,
-      "seconds": 0.9
-    },
-    {
-      "site": "av-wiki",
-      "stage": "search",
-      "url": "https://av-wiki.net/?s=%E4%B8%89%E4%B8%8A%E6%82%A0%E4%BA%9C",
-      "ok": true,
-      "bytes": 17736,
-      "name_present": false,
-      "paths": [],
-      "seconds": 11.2
+    "javbus": {
+      "fail_streak": 0,
+      "skip_until": null,
+      "last_ok": "2027-01-01T04:49:11Z"
     }
-  ]
+  }
 }

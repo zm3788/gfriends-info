@@ -10,12 +10,22 @@
     "wikipedia": {
       "fail_streak": 0,
       "skip_until": null,
-      "last_ok": "2027-01-01T04:37:41Z"
+      "last_ok": "2027-01-01T04:49:09Z"
     },
     "javdb": {
       "fail_streak": 0,
       "skip_until": null,
       "last_ok": "2027-01-01T04:30:13Z"
+    },
+    "wikidata": {
+      "fail_streak": 0,
+      "skip_until": null,
+      "last_ok": "2027-01-01T04:49:09Z"
+    },
+    "javbus": {
+      "fail_streak": 0,
+      "skip_until": null,
+      "last_ok": "2027-01-01T04:49:11Z"
     }
   }
 }
