@@ -287,12 +287,20 @@ L2 是增值服务，按优先级逐步补，不追求一次抓完全部候选�
 - `theporndb`：档案、头像（后续）
 - `avbase`：档案（后续）
 
-第一版只开 `gfriends + minnano + javdb + wikipedia`，观察站点健康后再加。
+第一版只开 `gfriends + wikipedia`，观察站点健康后再加。2027-01-01 在 GitHub Actions 上实测的结果（`state/last_run.json` 可查）：
+
+| 站点 | CI 可达性 | 结论 |
+| --- | --- | --- |
+| `gfriends` | 通（jsDelivr） | 主力，32,555 条头像与别名 |
+| `wikipedia` | 通（zh + ja MediaWiki API） | 主力档案来源，20 个名字里 19 个有简介与生日，约 1.5 秒/人 |
+| `minnano` | 403 | 带完整浏览器头、先走首页取 cookie 也无效，按数据中心 IP 直接拦；代码保留，需要住宅网络时手动指定 |
+| `javdb` | 能连，但 0 条 | 返回 200 却是 Cloudflare 验证页或结构变化，检索不到 `/actors/` 链接；同样保留待手动复核 |
 
 抓取要求：
 
-- 每站独立限速，默认 1 请求/秒，可配置。
-- 每站独立熔断，失败按 1h / 6h / 24h / 7d 退避。
+- 每站独立限速，默认 1 请求/秒，可配置；**同一个站点在一轮里必须共用一个限速器**，否则等于不限速。
+- 每站独立熔断，连续失败 3 次才开闸，退避 1h / 6h / 24h / 7d。
+- "站点连不上或被拦" 与 "站点查了但没这个人" 必须分开：前者不动这个人的状态，后者按 7 天再问一次。
 - cookie、代理、API key 只放 GitHub Actions secrets。
 - 不绕过验证码；遇到验证码按站点失败处理。
 - 遵守站点 robots / ToS；只抓公开资料。
@@ -469,16 +477,20 @@ GET /v1/avatars/{key}
 - `scraper/sources/gfriends.py`：读 `Filetree.json`（jsDelivr 优先，raw 兜底），按基本名归并。
 - 实跑产出 32,555 条记录，全部带头像，328 条带别名。
 
-### 阶段 3：L2 档案抓取（代码就绪，未实测）
+### 阶段 3：L2 档案抓取（wikipedia 已实测打通）
 
 - `scraper/sources/minnano.py`、`javdb.py`、`wikipedia.py` 三个适配器。
-- 本机到 minnano 握手失败、javdb 与 wikipedia 超时，**三者都没在本机跑通过一次真实抓取**；
-  CI 侧先小批量（`limit=50`）验证，抓不到就返回 `None`，不猜值。
+- 2027-01-01 在 GitHub Actions 上跑通 `wikipedia`：两轮各 20 个名字，19 有简介与生日、1 个查无此人，约 1.5 秒/人；
+  字段带 `field_sources` 归属，`with_profile` 从 0 涨到 38。
+- `minnano` 在 CI 侧一律 403（数据中心 IP），`javdb` 能连上但解析出 0 条，两者都要住宅网络或代理才有意义。
+- 修掉三个一开始就带着的问题：适配器把网络错误 `except` 掉、`--limit` 先截名单再筛到期（导致固定前 N 人反复跑、后面 3,371 个永远轮不到）、每站每次抓取新建限速器（等于不限速）。
 
-### 阶段 4：工作流（已完成，待首次运行）
+### 阶段 4：工作流（已跑通）
 
-- `.github/workflows/actor-sync.yml`：每 6 小时 + 手动 dispatch，单测 → 同步 → 校验 → 心跳 → 有变化才提交。
-- `state/actors.json`（每人抓取状态与 30 天复议）、`state/sites.json`（熔断 1h/6h/24h/7d）、`state/heartbeat.json`。
+- `.github/workflows/actor-sync.yml`：每 6 小时 + 手动 dispatch + 代码路径 push，单测 → 同步 → 校验 → 心跳 → 有变化才提交。
+- 排程默认 `--limit 400`（约 10 分钟，3391 个名字约 9 轮覆盖完），push 触发走 30 个名字的小批量。
+- `state/actors.json`（每人抓取状态与 30 天复议）、`state/sites.json`（连续 3 次失败才熔断）、`state/heartbeat.json`（闲置 30 天才写）。
+- `state/last_run.json`：每轮结果与站点健康度。Actions 的运行日志需要授权才能下载，所以诊断信息跟着数据一起提交，raw 上可直接看。
 
 ### 阶段 5：只读 API（未开始）
 

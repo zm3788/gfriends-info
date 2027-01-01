@@ -190,25 +190,27 @@ def _hash_fields(fields: dict[str, Any]) -> str:
 
 async def _profile_one(
     name: str, site: str, state: State, limiter: RateLimiter
-) -> tuple[dict[str, Any] | None, str | None, bool]:
+) -> tuple[dict[str, Any] | None, str | None, str]:
     """抓一个站点。
 
-    返回 ``(记录, 错误, 站点是否正常回答)``。第三个值用来区分
-    "站点连不上/被拦" 和 "站点查了但没这个人" —— 前者不该让这个人背失败次数。
+    返回 ``(记录, 错误, 状态)``。状态取 ``record`` / ``none`` / ``error`` / ``breaker``,
+    用来区分"站点连不上或被拦"和"站点查了但没这个人" —— 前者不该让这个人背失败次数,
+    后者也不该被算成故障。javdb 那种返回 200 却解析不出任何东西的,会落在 ``none`` 上,
+    靠这个计数才看得出来。
     """
     if not state.site_ready(site):
-        return None, f"{site} 熔断中", False
+        return None, f"{site} 熔断中", "breaker"
     module = getattr(sources, site, None)
     if module is None:
-        return None, f"{site} 没有适配器", False
+        return None, f"{site} 没有适配器", "error"
     try:
         result = await module.profile(name, limiter)
     except SourceError as exc:
         state.site_failed(site, str(exc))
-        return None, str(exc), False
+        return None, str(exc), "error"
     state.site_ok(site)
     if result is None:
-        return None, None, True
+        return None, None, "none"
     record = make_record(
         name,
         "wikipedia" if site == "wikipedia" else site,
@@ -218,7 +220,7 @@ async def _profile_one(
         provider_id=result.provider_id,
         source_url=result.source_url,
     )
-    return record, None, True
+    return record, None, "record"
 
 
 async def sync_l2(names: list[str], sites: list[str], verbose: bool = True) -> dict[str, Any]:
@@ -235,6 +237,7 @@ async def sync_l2(names: list[str], sites: list[str], verbose: bool = True) -> d
         "skipped": 0,
         "site_outage": 0,
         "site_failures": 0,
+        "sites_detail": {site: {"record": 0, "none": 0, "error": 0, "breaker": 0} for site in sites},
         "errors": [],
     }
     for order, name in enumerate(names, start=1):
@@ -245,8 +248,9 @@ async def sync_l2(names: list[str], sites: list[str], verbose: bool = True) -> d
         results: list[dict[str, Any]] = []
         answered_any = False
         for site in sites:
-            record, error, answered = await _profile_one(name, site, state, limiters[site])
-            answered_any = answered_any or answered
+            record, error, status = await _profile_one(name, site, state, limiters[site])
+            stats["sites_detail"][site][status] += 1
+            answered_any = answered_any or status in ("record", "none")
             if error:
                 stats["site_failures"] += 1
                 stats["errors"].append(f"{name}/{site}: {error}"[:200])

@@ -1,8 +1,9 @@
 name: Actor sync
 
 # 每 6 小时同步一次: 刷新 gfriends 索引(L1),再按名单补一批档案(L2)。
-# 默认只开 gfriends(索引层) + minnano/wikipedia(档案层);javdb 需要手动 --sites 指定,
-# 它在本机实测超时(地区限制),先在 CI 里小批量验证再放开。
+# 默认档案站点只有 wikipedia —— CI 实测: minnano 对数据中心 IP 一律 403(带完整浏览器头、
+# 先取首页 cookie 也没用),javdb 能连上但解析出 0 条(Cloudflare 验证页)。两者留在代码里,
+# 需要时用 --sites 手动指定。
 on:
   schedule:
     - cron: "0 */6 * * *"
@@ -21,11 +22,11 @@ on:
       limit:
         description: "本轮最多处理多少个名字(0=不限)"
         type: string
-        default: "200"
+        default: "400"
       sites:
-        description: "档案站点,逗号分隔: minnano,wikipedia,javdb"
+        description: "档案站点,逗号分隔: wikipedia,javdb,minnano"
         type: string
-        default: "minnano,wikipedia"
+        default: "wikipedia"
       skip_l1:
         description: "跳过 gfriends 索引刷新"
         type: boolean
@@ -69,12 +70,12 @@ jobs:
 
       - name: Sync
         env:
-          LIMIT: ${{ github.event.inputs.limit || (github.event_name == 'push' && '20' || '200') }}
-          SITES: ${{ github.event.inputs.sites || 'wikipedia,javdb' }}
+          LIMIT: ${{ github.event.inputs.limit || (github.event_name == 'push' && '30' || '400') }}
+          SITES: ${{ github.event.inputs.sites || 'wikipedia' }}
           SKIP_L1: ${{ github.event.inputs.skip_l1 }}
           DRY_RUN: ${{ github.event.inputs.dry_run }}
         run: |
-          args="sync --limit ${LIMIT:-200} --sites ${SITES:-minnano,wikipedia}"
+          args="sync --limit ${LIMIT:-400} --sites ${SITES:-wikipedia}"
           if [ "${SKIP_L1:-false}" = "true" ]; then args="$args --skip-l1"; fi
           if [ "${DRY_RUN:-false}" = "true" ]; then args="$args --dry-run"; fi
           echo "run: python -m scraper.cli $args"
