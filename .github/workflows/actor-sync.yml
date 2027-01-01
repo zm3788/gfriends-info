@@ -104,10 +104,13 @@ jobs:
             exit 0
           fi
           git commit -m "chore(data): 自动同步演员数据 $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          # 显式写 HEAD:main 而不是裸 git push: checkout 出来可能是游离 HEAD,没有上游分支,
+          # 裸 push 会直接失败,后面的 pull --rebase 也没法跟着重试(2027-01-01 就这样丢过一轮数据)。
           for attempt in 1 2 3; do
-            if git push; then exit 0; fi
-            echo "push 失败,第 $attempt 次,rebase 后重试"
-            git pull --rebase --autostash
+            if git push origin HEAD:main; then exit 0; fi
+            echo "push 失败,第 $attempt 次,rebase 到最新 main 后重试"
+            git fetch origin main
+            git rebase --autostash origin/main || git rebase --abort || true
           done
           echo "push 连续失败,放弃本轮"
           exit 1
