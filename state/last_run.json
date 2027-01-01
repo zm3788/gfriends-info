@@ -1,32 +1,32 @@
 {
-  "at": "2027-01-01T09:01:34Z",
+  "at": "2027-01-01T09:05:35Z",
   "command": "l2",
   "sites": [
     "minnano"
   ],
   "pool_source": "data",
-  "pool_expand": 31091,
-  "pool_refresh": 1611,
+  "pool_expand": 31015,
+  "pool_refresh": 1687,
   "due_names": 100,
   "l2": {
     "names": 100,
     "filled": 0,
-    "updated": 76,
-    "miss": 24,
-    "skipped": 24,
+    "updated": 71,
+    "miss": 29,
+    "skipped": 29,
     "site_outage": 0,
     "site_failures": 0,
     "sites_detail": {
       "minnano": {
-        "record": 76,
-        "none": 24,
+        "record": 71,
+        "none": 29,
         "error": 0,
         "breaker": 0
       }
     },
     "stage": "l2",
     "total": 32702,
-    "seconds": 219.7
+    "seconds": 224.8
   },
   "errors": [],
   "site_health": {
@@ -35,7 +35,7 @@
       "last_error": "https://www.minnano-av.com/search_result.php?search_scope=actress&search_word=JULIA 状态 403",
       "last_failure": "2027-01-01T04:25:40Z",
       "skip_until": null,
-      "last_ok": "2027-01-01T09:01:34Z"
+      "last_ok": "2027-01-01T09:05:34Z"
     },
     "wikipedia": {
       "fail_streak": 0,
