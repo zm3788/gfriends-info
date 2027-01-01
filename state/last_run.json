@@ -1,5 +1,5 @@
 {
-  "at": "2027-01-01T17:25:33Z",
+  "at": "2027-01-01T17:26:17Z",
   "command": "l2",
   "sites": [
     "minnano"
@@ -7,28 +7,7 @@
   "pool_source": "data",
   "pool_expand": 22253,
   "pool_refresh": 10449,
-  "due_names": 17,
-  "l2": {
-    "names": 17,
-    "filled": 0,
-    "updated": 0,
-    "miss": 17,
-    "skipped": 17,
-    "site_outage": 0,
-    "site_failures": 0,
-    "sites_detail": {
-      "minnano": {
-        "record": 0,
-        "none": 17,
-        "error": 0,
-        "breaker": 0
-      }
-    },
-    "stage": "l2",
-    "total": 32702,
-    "seconds": 17.7
-  },
-  "errors": [],
+  "due_names": 0,
   "site_health": {
     "minnano": {
       "fail_streak": 0,

@@ -61,15 +61,15 @@ function fnv1a32(text) {
   "schema": 1,
   "algorithm": "fnv1a32-mod",
   "shard_count": 48,
-  "updated_at": "2027-01-01T06:25:04Z",
-  "total": 32579,
-  "count": 32579,
-  "stats": {"with_profile": 510, "with_avatar": 32555, "with_alias": 432},
+  "updated_at": "2027-01-01T17:25:33Z",
+  "total": 32702,
+  "count": 32702,
+  "stats": {"with_profile": 10449, "with_avatar": 32555, "with_alias": 9996},
   "shards": [{"name": "shard-00.json", "count": 710, "bytes": 457285, "sha256": "…"}]
 }
 ```
 
-（上面是 2027-01-01 的实测值：32,579 条、单片 610–732 条 / 381–471 KiB、全部 48 片合计约 19.7 MiB、gzip 约 1.7 MiB。数值会随每轮同步变化，客户端只按字段读，不要抄这些常量。）
+（上面是 2027-01-02 的实测值：32,702 条、单片 611–734 条 / 426–523 KiB、全部 48 片合计 23,766,909 B ≈ 22.7 MiB、gzip 约 2.27 MiB；`index.json` 本身 6,344 B。数值会随每轮同步变化，客户端只按字段读，不要抄这些常量。）
 
 - `total` 与 `count` 恒等，且必须等于所有片 `count` 之和。
 - `updated_at` 是 UTC ISO 秒级时间。
@@ -128,7 +128,7 @@ function fnv1a32(text) {
 扩面池 = 本目录里任一档案字段都为空的 key，复核池 = 已有档案的 key（`next_due` 30 天）。
 所以**想看还差多少人、下一轮会抓谁，看这里就够了**，不用去翻 seed 名单。
 
-数据是谁写的：GitHub Actions 每 6 小时跑一轮 `wikipedia,wikidata` 并提交；`minnano` 只能在本机跑
+数据是谁写的：Actions 手动 dispatch 时跑一轮 `wikipedia,wikidata` 并提交（`schedule`/`push` 触发已停用）；`minnano` 只能在本机跑
 （`python -m scraper.cli l2 --sites minnano --kana-only --limit N`，默认 `--pool data`），跑完同样落到这里再提交。
 两条路都经 `tools/actors_store.pack()` 写盘，所以格式完全一致。
 
