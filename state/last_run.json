@@ -1,5 +1,5 @@
 {
-  "at": "2027-01-01T04:33:09Z",
+  "at": "2027-01-01T04:37:41Z",
   "command": "sync",
   "sites": [
     "wikipedia"
@@ -7,23 +7,23 @@
   "due_names": 30,
   "l2": {
     "names": 30,
-    "filled": 0,
-    "updated": 30,
-    "miss": 0,
-    "skipped": 0,
+    "filled": 1,
+    "updated": 25,
+    "miss": 4,
+    "skipped": 4,
     "site_outage": 0,
     "site_failures": 0,
     "sites_detail": {
       "wikipedia": {
-        "record": 30,
-        "none": 0,
+        "record": 26,
+        "none": 4,
         "error": 0,
         "breaker": 0
       }
     },
     "stage": "l2",
-    "total": 32555,
-    "seconds": 48.5
+    "total": 32556,
+    "seconds": 52.7
   },
   "errors": [],
   "site_health": {
@@ -36,7 +36,7 @@
     "wikipedia": {
       "fail_streak": 0,
       "skip_until": null,
-      "last_ok": "2027-01-01T04:33:09Z"
+      "last_ok": "2027-01-01T04:37:41Z"
     },
     "javdb": {
       "fail_streak": 0,
