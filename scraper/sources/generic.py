@@ -19,23 +19,23 @@ BLOCK_TAGS = re.compile(r"</?(?:br|p|div|li|tr|td|th|dt|dd|h[1-6]|table|section|
 TAGS = re.compile(r"<[^>]+>")
 SCRIPT = re.compile(r"<(script|style)\b.*?</\1>", re.I | re.S)
 
-BIRTH_LABEL = r"(?:生年月日|誕生日|出生年月日|生日|出生)"
+BIRTH_LABEL = r"(?:生年月日|誕生日|出生年月日|生日|出生|Birthday|Born|Date\s*of\s*Birth)"
 BIRTH_VALUE = re.compile(r"(\d{4})\s*[年\-/.]\s*(\d{1,2})\s*[月\-/.]\s*(\d{1,2})")
-HEIGHT_LABEL = r"(?:身長|身高|身长)"
-HEIGHT_VALUE = re.compile(r"(\d{3})\s*(?:cm|センチ|公分)?")
-PLACE_LABEL = r"(?:出身地|出生地|出身|籍贯|籍貫)"
+HEIGHT_LABEL = r"(?:身長|身高|身长|Height)"
+HEIGHT_VALUE = re.compile(r"(\d{3})\s*(?:cm|センチ|公分|centimet(?:er|re)s?)?")
+PLACE_LABEL = r"(?:出身地|出生地|出身|籍贯|籍貫|Birthplace|Born\s*in)"
 CUP_VALUE = re.compile(r"[BＢ]\s*(\d{2,3})\s*[\(（]?\s*([A-K])\s*[\)）]?")
 BUST_VALUE = re.compile(r"[BＢ]\s*(\d{2,3})")
 WAIST_VALUE = re.compile(r"[WＷ]\s*(\d{2,3})")
 HIP_VALUE = re.compile(r"[HＨ]\s*(\d{2,3})")
-#: 中文站用"胸围/腰围/臀围/罩杯",日文站用"バスト/ウエスト/ヒップ"
-BUST_LABEL = r"(?:胸圍|胸围|バスト)"
-WAIST_LABEL = r"(?:腰圍|腰围|ウエスト|ウェスト)"
-HIP_LABEL = r"(?:臀圍|臀围|ヒップ)"
-CUP_LABEL = r"(?:罩杯|カップ)"
+#: 中文站用"胸围/腰围/臀围/罩杯",日文站用"バスト/ウエスト/ヒップ",英文站用 Bust/Waist/Hips
+BUST_LABEL = r"(?:胸圍|胸围|バスト|Bust)"
+WAIST_LABEL = r"(?:腰圍|腰围|ウエスト|ウェスト|Waist)"
+HIP_LABEL = r"(?:臀圍|臀围|ヒップ|Hips?)"
+CUP_LABEL = r"(?:罩杯|カップ|Cup)"
 THREE_VALUE = re.compile(r"(\d{2,3})\s*[-－/]\s*(\d{2,3})\s*[-－/]\s*(\d{2,3})")
 CUP_ONLY = re.compile(r"([A-K])\s*カップ|カップ\s*([A-K])")
-ALIAS_LABEL = r"(?:別名|别名|別名義|旧芸名|其他名)"
+ALIAS_LABEL = r"(?:別名|别名|別名義|旧芸名|其他名|Aliases?)"
 
 #: 合理范围,超出就当成抽错
 LIMITS = {
@@ -59,7 +59,7 @@ def to_text(html: str) -> str:
 
 def _near(text: str, label: str, width: int = 40) -> str:
     """取标签后面同一行的一小段;冒号、空格、全角空格都可能出现。"""
-    match = re.search(label + r"[\s:：]{0,6}([^\n]{0,%d})" % width, text)
+    match = re.search(label + r"[\s:：]{0,6}([^\n]{0,%d})" % width, text, re.IGNORECASE)
     return match.group(1) if match else ""
 
 
@@ -116,13 +116,13 @@ def extract_profile(html: str, url: str | None = None) -> SourceResult | None:
                 bust, WAIST, hip = three  # type: ignore[assignment]
                 break
     if not bust:
-        if match := re.search(BUST_LABEL + r"[\s:：]{0,6}(\d{2,3})", text):
+        if match := re.search(BUST_LABEL + r"[\s:：]{0,6}(\d{2,3})", text, re.IGNORECASE):
             bust = _bounded("bust", int(match.group(1)))
     if not WAIST:
-        if match := re.search(WAIST_LABEL + r"[\s:：]{0,6}(\d{2,3})", text):
+        if match := re.search(WAIST_LABEL + r"[\s:：]{0,6}(\d{2,3})", text, re.IGNORECASE):
             WAIST = _bounded("waist", int(match.group(1)))
     if not hip:
-        if match := re.search(HIP_LABEL + r"[\s:：]{0,6}(\d{2,3})", text):
+        if match := re.search(HIP_LABEL + r"[\s:：]{0,6}(\d{2,3})", text, re.IGNORECASE):
             hip = _bounded("hip", int(match.group(1)))
     for field_name, value in (("bust", bust), ("waist", WAIST), ("hip", hip)):
         if value:
@@ -130,7 +130,7 @@ def extract_profile(html: str, url: str | None = None) -> SourceResult | None:
     if "cup" not in fields:
         if match := CUP_ONLY.search(text):
             fields["cup"] = match.group(1) or match.group(2)
-        elif match := re.search(CUP_LABEL + r"[\s:：]{0,6}([A-K])", text):
+        elif match := re.search(CUP_LABEL + r"[\s:：]{0,6}([A-K])", text, re.IGNORECASE):
             fields["cup"] = match.group(1)
 
     aliases: list[str] = []
