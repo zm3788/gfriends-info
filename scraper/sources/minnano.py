@@ -17,6 +17,7 @@ import re
 from typing import Any
 from urllib.parse import quote
 
+from scraper.sources import generic
 from scraper.sources.base import RateLimiter, SourceError, SourceResult
 from scraper.sources.browser import BrowserSession
 
@@ -61,28 +62,54 @@ def _pick(html: str, name: str) -> str | None:
     return best[1] if best else None
 
 
+def _bounded(field: str, value: int) -> int | None:
+    low, high = generic.LIMITS[field]
+    return value if low <= value <= high else None
+
+
 def parse_profile(html: str, url: str) -> SourceResult | None:
-    text = _text(html)
+    """先走通用抽取器(带范围检查),再用本站正则补它没拿到的字段。
+
+    本站正则单独用会出问题: 早期版本直接 ``T\\s*(\\d{2,3})`` 取身高, 在
+    "メイメイ" 那页抓到 ``height=100``, 被 ``tools/validate.py`` 拦下,
+    一整批数据因此没提交。所以这里所有数值都必须过 ``generic.LIMITS``。
+    """
     fields: dict[str, Any] = {}
-    birth = _BIRTH.search(text) or _BIRTH_ISO.search(text)
-    if birth:
-        year, month, day = (int(part) for part in birth.groups())
-        if 1900 < year < 2020 and 1 <= month <= 12 and 1 <= day <= 31:
-            fields["birthday"] = f"{year:04d}-{month:02d}-{day:02d}"
+    aliases: list[str] = []
+    base = generic.extract_profile(html, url)
+    if base:
+        fields.update(base.fields)
+        aliases = list(base.aliases)
+
+    text = _text(html)
+    if "birthday" not in fields:
+        birth = _BIRTH.search(text) or _BIRTH_ISO.search(text)
+        if birth:
+            year, month, day = (int(part) for part in birth.groups())
+            if 1900 < year < 2020 and 1 <= month <= 12 and 1 <= day <= 31:
+                fields["birthday"] = f"{year:04d}-{month:02d}-{day:02d}"
     for source, field in ((_HEIGHT, "height"), (_BUST, "bust"), (_WAIST, "waist"), (_HIP, "hip")):
+        if field in fields:
+            continue
         match = source.search(text)
         if match:
-            fields[field] = int(match.group(1))
-    cup = _CUP.search(text)
-    if cup:
-        fields["cup"] = cup.group(1) or cup.group(2)
-    pref = _PREF.search(html)
-    if pref:
-        fields["birthplace"] = _text(pref.group(1)).strip()
+            value = _bounded(field, int(match.group(1)))
+            if value is not None:
+                fields[field] = value
+    if "cup" not in fields:
+        cup = _CUP.search(text)
+        if cup:
+            fields["cup"] = cup.group(1) or cup.group(2)
+    if "birthplace" not in fields:
+        pref = _PREF.search(html)
+        if pref:
+            place = _text(pref.group(1)).strip()
+            if place and len(place) <= 20 and not re.search(r"\d{4}", place):
+                fields["birthplace"] = place
     if not fields:
         return None
     actor_id = url.rsplit("/", 1)[-1].rsplit(".", 1)[0]
-    return SourceResult(fields=fields, provider_id=actor_id, source_url=url)
+    return SourceResult(fields=fields, aliases=aliases, provider_id=actor_id, source_url=url)
 
 
 async def profile(name: str, limiter: RateLimiter | None = None) -> SourceResult | None:
