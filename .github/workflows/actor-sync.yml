@@ -47,7 +47,7 @@ env:
   PYTHON_VERSION: "3.13"
   PYTHONUTF8: "1"
   # 置非空则这一轮只跑站点探针,不做同步。排查"某站能不能用"时临时填站点名,查完清空。
-  PROBE_SITES: "javbus"
+  PROBE_SITES: "javbus,javdatabase,avbase,av-wiki"
 
 jobs:
   sync:
