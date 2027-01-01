@@ -37,6 +37,10 @@ class Candidate:
     search: str | None = None
     detail: str | None = None
     cookie: str | None = None
+    #: WordPress 站: 直接调它自己的搜索接口,比猜 ?s= 参数可靠
+    wp_json: bool = False
+    #: 只认 POST 表单搜索的站(如 javbus)
+    post_path: str | None = None
 
 
 CANDIDATES: tuple[Candidate, ...] = (
@@ -45,8 +49,13 @@ CANDIDATES: tuple[Candidate, ...] = (
         "https://www.wikidata.org/wiki/Main_Page",
         "https://www.wikidata.org/w/api.php?action=wbsearchentities&search={q}&language=ja&format=json&limit=3",
     ),
-    Candidate("javdatabase", "https://www.javdatabase.com/", "https://www.javdatabase.com/?s={q}",
-              r'href="(https://www\.javdatabase\.com/idols/[^"]+/?)"'),
+    Candidate(
+        "javdatabase",
+        "https://www.javdatabase.com/",
+        "https://www.javdatabase.com/?s={q}",
+        r'href="(https://www\.javdatabase\.com/idols/[^"]+/?)"',
+        wp_json=True,
+    ),
     Candidate("avdbs", "https://www.avdbs.com/"),
     Candidate("avbase", "https://avbase.net/", "https://avbase.net/search?q={q}", r'href="(/actress/[^"]+/?)"'),
     Candidate(
@@ -55,8 +64,15 @@ CANDIDATES: tuple[Candidate, ...] = (
         "https://www.javbus.com/searchstar/{q}",
         r'href="(/star/[A-Za-z0-9_-]+)/?"',
         cookie="age=verified; dv=1",
+        post_path="/searchstar",
     ),
-    Candidate("av-wiki", "https://av-wiki.net/", "https://av-wiki.net/?s={q}", r'href="(https://av-wiki\.net/[^"?#]+)"'),
+    Candidate(
+        "av-wiki",
+        "https://av-wiki.net/",
+        "https://av-wiki.net/?s={q}",
+        r'href="(https://av-wiki\.net/[^"?#]+)"',
+        wp_json=True,
+    ),
     Candidate("jav321", "https://www.jav321.com/"),
     Candidate("dmm", "https://www.dmm.co.jp/"),
 )
@@ -150,14 +166,79 @@ async def probe_search(candidate: Candidate, client) -> dict[str, Any]:
     return report
 
 
+async def probe_wp_json(candidate: Candidate, client) -> dict[str, Any]:
+    """WordPress 站走自己的搜索接口,比猜 ?s= 参数可靠得多。"""
+    url = f"{candidate.home.rstrip('/')}/wp-json/wp/v2/search?search={quote(SAMPLE)}&per_page=5&subtype=any"
+    report: dict[str, Any] = {"site": candidate.name, "stage": "wp-json", "url": url}
+    started = time.monotonic()
+    try:
+        body = await get_text(client, url, headers=_headers(candidate))
+    except SourceError as exc:
+        report.update({"ok": False, "error": str(exc)[:200], "seconds": round(time.monotonic() - started, 1)})
+        return report
+    report["ok"] = True
+    report["bytes"] = len(body)
+    try:
+        items = json.loads(body)
+    except ValueError:
+        report["body"] = body[:200]
+        items = None
+    if isinstance(items, list):
+        report["hits"] = len(items)
+        report["items"] = [{"title": (item.get("title") or "")[:60], "url": (item.get("url") or "")[:120]} for item in items[:5]]
+        if items and items[0].get("url"):
+            try:
+                page = await get_text(client, items[0]["url"])
+            except SourceError as exc:
+                report["detail_error"] = str(exc)[:160]
+            else:
+                profile = extract_profile(page, items[0]["url"])
+                report.update(
+                    {
+                        "detail_bytes": len(page),
+                        "fields": profile.fields if profile else {},
+                        "aliases": profile.aliases if profile else [],
+                    }
+                )
+    report["seconds"] = round(time.monotonic() - started, 1)
+    return report
+
+
+async def probe_post(candidate: Candidate, client, path: str) -> dict[str, Any]:
+    """有些站只认 POST 搜索(表单提交),GET 返回的是空壳页。"""
+    url = candidate.home.rstrip("/") + path
+    report: dict[str, Any] = {"site": candidate.name, "stage": "post", "url": url}
+    started = time.monotonic()
+    try:
+        response = await client.post(
+            url,
+            data={"searchtype": "1", "searchstr": SAMPLE},
+            headers=_headers(candidate),
+        )
+    except Exception as exc:  # noqa: BLE001 - 探针要把任何失败都记下来,不能中断整轮
+        report.update({"ok": False, "error": str(exc)[:200]})
+        return report
+    report["ok"] = response.status_code < 400
+    report["status"] = response.status_code
+    report["bytes"] = len(response.text)
+    report["detail_links"] = len(re.findall(r'href="(/star/[A-Za-z0-9_-]+)/?"', response.text))
+    report["seconds"] = round(time.monotonic() - started, 1)
+    return report
+
+
 async def probe(sites: list[str] | None = None) -> dict[str, Any]:
     chosen = [c for c in CANDIDATES if not sites or c.name in sites]
     results: list[dict[str, Any]] = []
     async with make_client(timeout=25.0) as client:
         for candidate in chosen:
             results.append(await probe_home(candidate, client))
+            if candidate.wp_json:
+                results.append(await probe_wp_json(candidate, client))
             if candidate.search:
                 results.append(await probe_search(candidate, client))
+            if candidate.post_path:
+                results.append(await probe_post(candidate, client, candidate.post_path))
+    return {"stage": "probe", "sample": SAMPLE, "candidates": len(chosen), "results": results}
     return {"stage": "probe", "sample": SAMPLE, "candidates": len(chosen), "results": results}
 
 
