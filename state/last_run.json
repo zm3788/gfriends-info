@@ -1,49 +1,45 @@
 {
-  "at": "2027-01-01T04:58:56Z",
+  "at": "2027-01-01T05:03:40Z",
   "command": "sync",
   "sites": [
     "wikipedia",
     "wikidata",
-    "javbus"
+    "javdatabase"
   ],
   "due_names": 30,
   "l2": {
     "names": 30,
-    "filled": 3,
-    "updated": 27,
+    "filled": 1,
+    "updated": 29,
     "miss": 0,
     "skipped": 0,
     "site_outage": 0,
-    "site_failures": 3,
+    "site_failures": 0,
     "sites_detail": {
       "wikipedia": {
-        "record": 29,
-        "none": 1,
+        "record": 27,
+        "none": 3,
         "error": 0,
         "breaker": 0
       },
       "wikidata": {
-        "record": 28,
-        "none": 2,
+        "record": 30,
+        "none": 0,
         "error": 0,
         "breaker": 0
       },
-      "javbus": {
+      "javdatabase": {
         "record": 0,
-        "none": 27,
-        "error": 3,
+        "none": 30,
+        "error": 0,
         "breaker": 0
       }
     },
     "stage": "l2",
-    "total": 32559,
-    "seconds": 80.6
+    "total": 32560,
+    "seconds": 74.0
   },
-  "errors": [
-    "野島誠/javbus: https://www.javbus.com/searchstar/%E9%87%8E%E5%B3%B6%E8%AA%A0 状态 404",
-    "黒田悠斗/javbus: https://www.javbus.com/searchstar/%E9%BB%92%E7%94%B0%E6%82%A0%E6%96%97 状态 404",
-    "TECH/javbus: https://www.javbus.com/searchstar/TECH 状态 404"
-  ],
+  "errors": [],
   "site_health": {
     "minnano": {
       "fail_streak": 3,
@@ -54,7 +50,7 @@
     "wikipedia": {
       "fail_streak": 0,
       "skip_until": null,
-      "last_ok": "2027-01-01T04:58:54Z"
+      "last_ok": "2027-01-01T05:03:38Z"
     },
     "javdb": {
       "fail_streak": 0,
@@ -64,7 +60,7 @@
     "wikidata": {
       "fail_streak": 0,
       "skip_until": null,
-      "last_ok": "2027-01-01T04:58:56Z"
+      "last_ok": "2027-01-01T05:03:39Z"
     },
     "javbus": {
       "fail_streak": 0,
@@ -72,6 +68,11 @@
       "last_ok": "2027-01-01T04:58:56Z",
       "last_error": "https://www.javbus.com/searchstar/TECH 状态 404",
       "last_failure": "2027-01-01T04:58:42Z"
+    },
+    "javdatabase": {
+      "fail_streak": 0,
+      "skip_until": null,
+      "last_ok": "2027-01-01T05:03:40Z"
     }
   }
 }

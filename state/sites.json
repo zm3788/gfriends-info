@@ -10,7 +10,7 @@
     "wikipedia": {
       "fail_streak": 0,
       "skip_until": null,
-      "last_ok": "2027-01-01T04:58:54Z"
+      "last_ok": "2027-01-01T05:03:38Z"
     },
     "javdb": {
       "fail_streak": 0,
@@ -20,7 +20,7 @@
     "wikidata": {
       "fail_streak": 0,
       "skip_until": null,
-      "last_ok": "2027-01-01T04:58:56Z"
+      "last_ok": "2027-01-01T05:03:39Z"
     },
     "javbus": {
       "fail_streak": 0,
@@ -28,6 +28,11 @@
       "last_ok": "2027-01-01T04:58:56Z",
       "last_error": "https://www.javbus.com/searchstar/TECH 状态 404",
       "last_failure": "2027-01-01T04:58:42Z"
+    },
+    "javdatabase": {
+      "fail_streak": 0,
+      "skip_until": null,
+      "last_ok": "2027-01-01T05:03:40Z"
     }
   }
 }
