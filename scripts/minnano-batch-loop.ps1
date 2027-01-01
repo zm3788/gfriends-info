@@ -80,7 +80,11 @@ while ($true) {
     }
     Log ("校验通过: {0}" -f ($val.Trim() -split "`n" | Select-Object -Last 1))
 
-    git add -A data state 2>&1 | Out-Null
+    # 每批数据一变,文档里的规模数字就过期,提交前一并刷新(锚点缺失只告警,不阻断这一批)
+    $doc = & $py -m tools.sync_readme_stats 2>&1 | Out-String
+    Log ("文档同步: {0}" -f (($doc.Trim() -split "`n") -join " | "))
+
+    git add -A data state README.md TODO.md 2>&1 | Out-Null
     git commit -q -m "chore(data): 本地 minnano 补档案 第 $batch 批 ($names 个假名, 累计 $processed)" 2>&1 | Out-Null
 
     $pushed = $false

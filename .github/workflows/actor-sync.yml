@@ -95,6 +95,10 @@ jobs:
       - name: Validate
         run: uv run python -m tools.validate
 
+      - name: Sync docs stats
+        # 数据一变，README/TODO/数据格式说明里的条数、字节数就过期，提交前统一刷新
+        run: uv run python -m tools.sync_readme_stats
+
       - name: Heartbeat
         run: uv run python tools/heartbeat.py
 
@@ -102,7 +106,7 @@ jobs:
         run: |
           git config user.name "gfriends-info bot"
           git config user.email "bot@users.noreply.github.com"
-          git add -A data state
+          git add -A data state README.md TODO.md
           if git diff --cached --quiet; then
             echo "没有变化,不提交"
             exit 0

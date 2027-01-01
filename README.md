@@ -123,6 +123,7 @@ gfriends-info/
 ├─ tools/
 │  ├─ actors_store.py            # bucket / pack / unpack / check
 │  ├─ validate.py                # 结构和字段校验
+│  ├─ sync_readme_stats.py       # 把文档里的规模数字刷成当前数据（数据更新后自动跑）
 │  ├─ seed_from_allmovies.py     # 从 AllMovies 生成 priority.txt
 │  ├─ verify_published.py        # 按客户端方式走 HTTP 复核线上数据
 │  └─ heartbeat.py               # 闲置 30 天才写心跳
@@ -358,9 +359,19 @@ L2 是增值服务，按优先级逐步补，不追求一次抓完全部候选�
 6. 合并新旧记录，保持字段来源优先级。
 7. `tools/actors_store.py pack` 写分片。
 8. `tools/validate.py` 校验。
-9. 有变化才 commit；push 用 `git push origin HEAD:main`，冲突时 `git fetch origin main` 后 rebase 到该分支重试，三轮仍失败才放弃本轮。
-10. 更新 `state/heartbeat.json`（闲置 30 天才写）。
-11. 输出任务摘要：索引数、补全数、更新数、跳过数、各站成功/失败。
+9. **`tools/sync_readme_stats` 把文档里的规模数字刷成刚写出的数据**（条数、字节、片内范围、gzip、`stats`、两池规模、`updated_at`），修改 `README.md`、`TODO.md`、`data/Actors/README.md`。
+10. 有变化才 commit（`git add -A data state README.md TODO.md`）；push 用 `git push origin HEAD:main`，冲突时 `git fetch origin main` 后 rebase 到该分支重试，三轮仍失败才放弃本轮。
+11. 更新 `state/heartbeat.json`（闲置 30 天才写）。
+12. 输出任务摘要：索引数、补全数、更新数、跳过数、各站成功/失败。
+
+**文档自动跟随数据**：任何改变 `data/Actors/` 的路径（workflow、本地批处理脚本、手动 pack）提交前都调 `python -m tools.sync_readme_stats`，所以 README/TODO/数据格式说明里的数字不会再落后于数据。只想确认是否过期时用 `--check`（过期退出码 1）：
+
+```powershell
+python -m tools.sync_readme_stats          # 同步写盘，打印改了哪些文件
+python -m tools.sync_readme_stats --check  # 只检查
+```
+
+锚点写死在脚本里；某段文档被大改导致锚点找不到时，脚本会打印「警告: 某文件里没找到锚点 [...]」并以退出码 2 结束（不阻断那一批数据提交），看到这个告警就说明文档结构与脚本需要一起改。
 
 触发（2027-01-01 起已改）：
 
@@ -489,7 +500,7 @@ GET /v1/avatars/{key}
 | 分片 | 48 片，每片 611–734 条 |
 | raw 总计 | 23,766,909 B ≈ 22.7 MiB |
 | 单片 raw | 435,803 – 535,317 B（约 426–523 KiB） |
-| 48 片 gzip 合计 | 2,374,122 B ≈ 2.27 MiB |
+| 48 片 gzip 合计 | 2,374,122 B ≈ 2.3 MiB |
 | `index.json` | 6,344 B |
 
 说明：
