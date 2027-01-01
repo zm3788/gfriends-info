@@ -1,0 +1,96 @@
+"""命令行入口。
+
+- ``python -m scraper.cli l1``   只刷新 gfriends 索引(头像、别名)
+- ``python -m scraper.cli l2 --limit 100 --sites minnano,wikipedia``  补档案
+- ``python -m scraper.cli sync`` 先 L1 再按名单抓一批 L2(CI 用这个)
+- ``python -m scraper.cli check`` 校验已落盘的数据
+- ``python -m scraper.cli stats`` 只打印现状,不改数据
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import sys
+
+from scraper import aggregate
+from tools import actors_store, validate
+
+DEFAULT_SITES = ("minnano", "wikipedia")
+ALL_SITES = ("minnano", "javdb", "wikipedia")
+
+
+def _print(value: dict) -> None:
+    print(json.dumps(value, ensure_ascii=False, indent=2))
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="scraper.cli", description="gfriends-info 抓取入口")
+    parser.add_argument("command", choices=("l1", "l2", "sync", "check", "stats"))
+    parser.add_argument("--limit", type=int, default=0, help="本轮最多处理多少个名字(0=不限)")
+    parser.add_argument("--sites", default=",".join(DEFAULT_SITES), help=f"逗号分隔,可选 {','.join(ALL_SITES)}")
+    parser.add_argument("--skip-l1", action="store_true", help="sync 时跳过索引刷新")
+    parser.add_argument("--dry-run", action="store_true", help="只打印将要做什么,不写盘")
+    parser.add_argument("--quiet", action="store_true")
+    args = parser.parse_args(argv)
+    sites = [site.strip() for site in args.sites.split(",") if site.strip()]
+    unknown = [site for site in sites if site not in ALL_SITES]
+    if unknown:
+        parser.error(f"未知站点: {unknown}")
+    verbose = not args.quiet
+
+    if args.command == "check":
+        try:
+            _print(validate.validate())
+        except actors_store.DataError as exc:
+            print(f"校验失败: {exc}", file=sys.stderr)
+            return 1
+        return 0
+
+    if args.command == "stats":
+        try:
+            index = actors_store.load_index()
+        except actors_store.DataError as exc:
+            print(f"没有可用数据: {exc}")
+            return 1
+        _print(
+            {
+                "total": index.get("total"),
+                "shard_count": index.get("shard_count"),
+                "stats": index.get("stats"),
+                "updated_at": index.get("updated_at"),
+                "bytes": sum(entry["bytes"] for entry in index["shards"]),
+            }
+        )
+        return 0
+
+    if args.dry_run:
+        names = aggregate.load_names(args.limit or None)
+        _print(
+            {
+                "dry_run": True,
+                "command": args.command,
+                "sites": sites,
+                "priority_names": len(aggregate.load_names()),
+                "would_process": len(names),
+                "data_dir": str(actors_store.DATA_DIR),
+            }
+        )
+        return 0
+
+    if args.command in ("l1", "sync") and not args.skip_l1:
+        _print(aggregate.sync_l1(verbose=verbose))
+
+    if args.command in ("l2", "sync"):
+        names = [name for name in aggregate.load_names(args.limit or None) if aggregate.State().due(name)]
+        if not names:
+            print("没有到期的名字,跳过 L2")
+            return 0
+        result = asyncio.run(aggregate.sync_l2(names, sites, verbose=verbose))
+        _print(result)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

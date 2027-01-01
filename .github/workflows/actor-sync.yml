@@ -1,0 +1,95 @@
+name: Actor sync
+
+# 每 6 小时同步一次: 刷新 gfriends 索引(L1),再按名单补一批档案(L2)。
+# 默认只开 gfriends(索引层) + minnano/wikipedia(档案层);javdb 需要手动 --sites 指定,
+# 它在本机实测超时(地区限制),先在 CI 里小批量验证再放开。
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "本轮最多处理多少个名字(0=不限)"
+        type: string
+        default: "200"
+      sites:
+        description: "档案站点,逗号分隔: minnano,wikipedia,javdb"
+        type: string
+        default: "minnano,wikipedia"
+      skip_l1:
+        description: "跳过 gfriends 索引刷新"
+        type: boolean
+        default: false
+      dry_run:
+        description: "只打印计划,不写盘不提交"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: actor-sync
+  cancel-in-progress: false
+
+env:
+  PYTHON_VERSION: "3.13"
+  PYTHONUTF8: "1"
+
+jobs:
+  sync:
+    name: Refresh actor data
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: |
+          uv venv --python ${{ env.PYTHON_VERSION }}
+          uv pip install httpx pytest
+
+      - name: Unit tests
+        run: uv run pytest -q
+
+      - name: Sync
+        env:
+          LIMIT: ${{ github.event.inputs.limit || '200' }}
+          SITES: ${{ github.event.inputs.sites || 'minnano,wikipedia' }}
+          SKIP_L1: ${{ github.event.inputs.skip_l1 }}
+          DRY_RUN: ${{ github.event.inputs.dry_run }}
+        run: |
+          args="sync --limit ${LIMIT:-200} --sites ${SITES:-minnano,wikipedia}"
+          if [ "${SKIP_L1:-false}" = "true" ]; then args="$args --skip-l1"; fi
+          if [ "${DRY_RUN:-false}" = "true" ]; then args="$args --dry-run"; fi
+          echo "run: python -m scraper.cli $args"
+          uv run python -m scraper.cli $args
+
+      - name: Validate
+        run: uv run python -m tools.validate
+
+      - name: Heartbeat
+        run: uv run python tools/heartbeat.py
+
+      - name: Commit if changed
+        run: |
+          git config user.name "gfriends-info bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add -A data state
+          if git diff --cached --quiet; then
+            echo "没有变化,不提交"
+            exit 0
+          fi
+          git commit -m "chore(data): 自动同步演员数据 $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          for attempt in 1 2 3; do
+            if git push; then exit 0; fi
+            echo "push 失败,第 $attempt 次,rebase 后重试"
+            git pull --rebase --autostash
+          done
+          echo "push 连续失败,放弃本轮"
+          exit 1

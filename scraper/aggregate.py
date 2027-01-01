@@ -1,0 +1,225 @@
+"""聚合与调度: L1 全量索引、L2 按名单补档案、状态与熔断。"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import time
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+from scraper import sources
+from scraper.models import make_record, merge, key_of, normalize_name
+from scraper.sources.base import RateLimiter, SourceError
+from tools import actors_store
+
+STATE_DIR = actors_store.STATE_DIR
+PRIORITY_FILE = actors_store.ROOT / "data" / "seed" / "priority.txt"
+EXTRA_FILE = actors_store.ROOT / "data" / "seed" / "extra.txt"
+SITE_LIMITERS = {"minnano": 1.0, "javdb": 0.5, "wikipedia": 1.0}
+#: 失败退避(小时): 连续失败 1/2/3 次及以上
+BACKOFF_HOURS = (1, 6, 24, 168)
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+def _stamp(moment: datetime | None = None) -> str:
+    return (moment or _now()).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _read_json(path: Path, default: dict[str, Any]) -> dict[str, Any]:
+    if not path.exists():
+        return default
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except ValueError:
+        return default
+
+
+def _write_json(path: Path, value: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(path)
+
+
+class State:
+    """``state/actors.json`` + ``state/sites.json`` 的薄封装。"""
+
+    def __init__(self, state_dir: Path = STATE_DIR) -> None:
+        self.dir = state_dir
+        self.actors_doc = _read_json(state_dir / "actors.json", {"version": 1, "actors": {}})
+        self.sites_doc = _read_json(state_dir / "sites.json", {"version": 1, "sites": {}})
+        self.actors: dict[str, dict[str, Any]] = self.actors_doc.setdefault("actors", {})
+        self.sites: dict[str, dict[str, Any]] = self.sites_doc.setdefault("sites", {})
+
+    def site_ready(self, site: str) -> bool:
+        skip_until = self.sites.get(site, {}).get("skip_until")
+        if not skip_until:
+            return True
+        return _now() > datetime.strptime(skip_until, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
+
+    def site_failed(self, site: str, error: str) -> None:
+        entry = self.sites.setdefault(site, {"fail_streak": 0})
+        entry["fail_streak"] = int(entry.get("fail_streak", 0)) + 1
+        hours = BACKOFF_HOURS[min(entry["fail_streak"] - 1, len(BACKOFF_HOURS) - 1)]
+        entry["skip_until"] = _stamp(_now() + timedelta(hours=hours))
+        entry["last_error"] = error[:300]
+        entry["last_failure"] = _stamp()
+
+    def site_ok(self, site: str) -> None:
+        entry = self.sites.setdefault(site, {})
+        entry["fail_streak"] = 0
+        entry["skip_until"] = None
+        entry["last_ok"] = _stamp()
+
+    def due(self, name: str, refresh_days: int = 30) -> bool:
+        entry = self.actors.get(name) or {}
+        next_due = entry.get("next_due")
+        if not next_due:
+            return True
+        return _now() >= datetime.strptime(next_due, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
+
+    def record_attempt(self, name: str, ok: bool, fields_hash: str | None) -> None:
+        entry = self.actors.setdefault(name, {})
+        entry["last_attempt"] = _stamp()
+        if ok:
+            entry["last_ok"] = _stamp()
+            entry["fail_streak"] = 0
+            entry["next_due"] = _stamp(_now() + timedelta(days=30))
+            if fields_hash:
+                entry["fields_hash"] = fields_hash
+        else:
+            entry["fail_streak"] = int(entry.get("fail_streak", 0)) + 1
+            hours = BACKOFF_HOURS[min(entry["fail_streak"] - 1, len(BACKOFF_HOURS) - 1)]
+            entry["next_due"] = _stamp(_now() + timedelta(hours=hours))
+
+    def save(self) -> None:
+        _write_json(self.dir / "actors.json", self.actors_doc)
+        _write_json(self.dir / "sites.json", self.sites_doc)
+        _write_json(
+            self.dir / "heartbeat.json",
+            {"updated_at": _stamp(), "last_run": _stamp()},
+        )
+
+
+def existing_records() -> dict[str, dict[str, Any]]:
+    """读当前已发布的数据;还没有数据时返回空字典(首轮)。"""
+    try:
+        items = actors_store.unpack()
+    except actors_store.DataError:
+        return {}
+    return {item["key"]: item for item in items}
+
+
+def sync_l1(verbose: bool = True) -> dict[str, Any]:
+    import asyncio
+
+    started = time.monotonic()
+    tree = asyncio.run(sources.gfriends.fetch_filetree(verbose=verbose))
+    fresh = sources.gfriends.records_from_filetree(tree, verbose=verbose)
+    records = existing_records()
+    merged, created, updated = sources.gfriends.merge_into(records, fresh)
+    index = actors_store.pack(merged)
+    return {
+        "stage": "l1",
+        "records": len(merged),
+        "created": created,
+        "updated": updated,
+        "total": index["total"],
+        "seconds": round(time.monotonic() - started, 1),
+        "filetree_timestamp": sources.gfriends.filetree_stamp(tree),
+    }
+
+
+def load_names(limit: int | None = None) -> list[str]:
+    """优先名单: ``priority.txt`` 在前,``extra.txt`` 追加;去重保序。"""
+    names: list[str] = []
+    seen: set[str] = set()
+    for path in (PRIORITY_FILE, EXTRA_FILE):
+        if not path.exists():
+            continue
+        for line in path.read_text(encoding="utf-8").splitlines():
+            name = normalize_name(line)
+            if not name or name.startswith("#") or name in seen:
+                continue
+            seen.add(name)
+            names.append(name)
+    return names[:limit] if limit else names
+
+
+def _hash_fields(fields: dict[str, Any]) -> str:
+    payload = json.dumps(fields, ensure_ascii=False, sort_keys=True).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()[:16]
+
+
+async def _profile_one(name: str, site: str, state: State) -> tuple[dict[str, Any] | None, str | None]:
+    if not state.site_ready(site):
+        return None, f"{site} 熔断中"
+    limiter = RateLimiter(SITE_LIMITERS.get(site, 1.0))
+    module = getattr(sources, site)
+    try:
+        result = await module.profile(name, limiter)
+    except SourceError as exc:
+        state.site_failed(site, str(exc))
+        return None, str(exc)
+    if result is None:
+        return None, None
+    state.site_ok(site)
+    record = make_record(
+        name,
+        "wikipedia" if site == "wikipedia" else site,
+        fields=result.fields,
+        aliases=result.aliases,
+        image_urls=result.image_urls,
+        provider_id=result.provider_id,
+        source_url=result.source_url,
+    )
+    return record, None
+
+
+async def sync_l2(names: list[str], sites: list[str], verbose: bool = True) -> dict[str, Any]:
+    """按名单逐人抓档案;每人多站点结果按优先级合并,最后整轮写盘。"""
+    started = time.monotonic()
+    state = State()
+    records = existing_records()
+    stats = {"names": len(names), "filled": 0, "updated": 0, "skipped": 0, "site_failures": 0, "errors": []}
+    for order, name in enumerate(names, start=1):
+        if not state.due(name):
+            stats["skipped"] += 1
+            continue
+        current = records.get(key_of(name))
+        results: list[dict[str, Any]] = []
+        ok = False
+        for site in sites:
+            record, error = await _profile_one(name, site, state)
+            if error:
+                stats["site_failures"] += 1
+                stats["errors"].append(f"{name}/{site}: {error}"[:200])
+            if record:
+                results.append(record)
+                ok = True
+        if not results:
+            state.record_attempt(name, ok=False, fields_hash=None)
+            stats["skipped"] += 1
+            continue
+        merged = current or None
+        for record in results:
+            merged = record if merged is None else merge(merged, record)
+        assert merged is not None
+        records[merged["key"]] = merged
+        state.record_attempt(name, ok=True, fields_hash=_hash_fields(results[0].get("fields", {})))
+        if current is None:
+            stats["filled"] += 1
+        else:
+            stats["updated"] += 1
+        if verbose and order % 25 == 0:
+            print(f"  L2 进度 {order}/{len(names)} 新增 {stats['filled']} 更新 {stats['updated']}")
+    index = actors_store.pack(list(records.values()))
+    state.save()
+    stats.update({"stage": "l2", "total": index["total"], "seconds": round(time.monotonic() - started, 1)})
+    stats["errors"] = stats["errors"][:20]
+    return stats

@@ -1,0 +1,8 @@
+# 数据文件按字节校验 bytes/sha256,必须保持 LF: 检出时被转成 CRLF 会让客户端校验失败
+*.json text eol=lf
+*.py text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.md text eol=lf
+*.toml text eol=lf
+*.txt text eol=lf

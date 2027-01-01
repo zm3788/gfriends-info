@@ -1,0 +1,122 @@
+# 演员数据仓库格式（schema 1）
+
+本目录是**已发布的数据本体**，由 `scraper/cli.py` 生成，`tools/actors_store.py` 读写。手工改这个目录里的文件没有意义 —— 下一轮同步会覆盖，且会破坏 `sha256`。
+
+## 1. 目录
+
+```text
+data/Actors/
+├─ index.json          # 清单：schema、分片数、条数、每片 bytes/sha256，最后写
+└─ shard-00.json …     # 分片，每片只有 {"items": [...]}，items 按 key 排序
+```
+
+片数由 `index.json` 的 `shard_count` 决定（当前 48）。**客户端不要写死片数**，按清单来。
+
+## 2. 分桶
+
+```text
+bucket = FNV-1a32(key 的 UTF-8 字节) % shard_count
+```
+
+- 偏移基数 `2166136261`，质数 `16777619`，每步 `mod 2^32`。
+- 片名 `shard-{bucket:02d}.json`。
+- 参考实现（Python）：
+
+```python
+def fnv1a32(text: str) -> int:
+    value = 2166136261
+    for byte in text.encode("utf-8"):
+        value ^= byte
+        value = (value * 16777619) & 0xFFFFFFFF
+    return value
+```
+
+- 参考实现（JS）：
+
+```js
+function fnv1a32(text) {
+  let h = 2166136261;
+  for (const b of new TextEncoder().encode(text)) {
+    h ^= b;
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h >>> 0;
+}
+```
+
+`key` 是记录里的 `key` 字段（稳定身份键），不是 `name`。
+
+## 3. 分片结构
+
+```json
+{"items":[{"key":"三上悠亜","name":"三上悠亜","image_urls":["https://…"],"updated_at":"2027-01-01T00:00:00Z"}]}
+```
+
+片里**只有 `items`**。任何汇总信息都在 `index.json`，不要指望从片里读到 `total`。
+
+## 4. 清单结构
+
+```json
+{
+  "schema": 1,
+  "algorithm": "fnv1a32-mod",
+  "shard_count": 48,
+  "updated_at": "2027-01-01T00:00:00Z",
+  "total": 32555,
+  "count": 32555,
+  "stats": {"with_profile": 0, "with_avatar": 32555, "with_alias": 328},
+  "shards": [{"name": "shard-00.json", "count": 688, "bytes": 419231, "sha256": "…"}]
+}
+```
+
+- `total` 与 `count` 恒等，且必须等于所有片 `count` 之和。
+- `updated_at` 是 UTC ISO 秒级时间。
+- `shards` 顺序按 bucket 递增，`len(shards) == shard_count`。
+
+## 5. 记录字段
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `key` | string | 稳定键，分桶用；生成后不再改 |
+| `name` | string | 展示名，可修正 |
+| `aliases` | string[] | 别名，不含 `name` |
+| `gender` | string | `female` / `male` / `unknown`，未知时不写 |
+| `birthday` | string | `YYYY-MM-DD` |
+| `birthplace` | string | 出生地 |
+| `height` / `bust` / `waist` / `hip` | number | cm |
+| `cup` | string | `A`–`K` |
+| `overview` | string | 简介 |
+| `tagline` | string | 短句 |
+| `image_urls` | string[] | 头像 URL（不存图片二进制），第一张为主 |
+| `provider_ids` | object | 站点 → 站点内 ID |
+| `source_urls` | object | 站点 → 页面地址 |
+| `field_sources` | object | 字段 → 实际来源站点 |
+| `updated_at` | string | UTC ISO 秒级 |
+
+约束：
+
+- **空字段省略，不写 `null`、不写空串。**
+- `aliases` 取并集，不因某次抓取失败而删除；`name` 改名只改 `name`，`key` 不动。
+- `field_sources` 的站点名只允许 `gfriends / minnano / javdb / wikipedia / theporndb / avbase`。
+- 不发布 raw 页面快照、cookie、图片二进制。
+
+## 6. 写入顺序与原子性
+
+1. 逐片写（同目录临时文件 → 原子改名）。
+2. 片数变少时删除多余旧片。
+3. **最后写 `index.json`** —— 它是整轮更新的提交点。
+
+读取方只要发现 `index.json` 的 `sha256` 对不上某片，就说明抓到了半轮数据，应丢弃重取。
+
+## 7. 读取校验（客户端照做）
+
+1. `schema == 1`、`algorithm == "fnv1a32-mod"`。
+2. `len(shards) == shard_count`。
+3. 逐片：字节数 == `bytes`，`sha256` 相符，`len(items) == count`。
+4. 合计条数 == `total`，`key` 跨片唯一，且 `fnv1a32(key) % shard_count` 落在该片。
+
+四项任一不过，整份数据视为不可用。
+
+## 8. 与 `data/seed/` 的关系
+
+`data/seed/priority.txt` 只是**抓取队列**（先补哪些人的档案），不参与发布；发布数据只由 `data/Actors/` 表达。
