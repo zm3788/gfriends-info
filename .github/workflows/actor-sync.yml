@@ -96,8 +96,18 @@ jobs:
         run: uv run python -m tools.validate
 
       - name: Sync docs stats
-        # 数据一变，README/TODO/数据格式说明里的条数、字节数就过期，提交前统一刷新
-        run: uv run python -m tools.sync_readme_stats
+        # 数据一变,README/TODO/数据格式说明里的条数、字节数就过期,提交前统一刷新。
+        # 锚点缺失时脚本退出码为 2:这里只警告、不让整轮失败 —— 否则数据已经写进分片,
+        # 却因为一行文档锚点对不上导致后面的 commit 步骤不执行,等于丢掉这一轮抓取结果。
+        run: |
+          code=0
+          uv run python -m tools.sync_readme_stats || code=$?
+          if [ "$code" -eq 2 ]; then
+            echo "::warning::文档锚点缺失,本轮只提交数据,需人工同步 sync_readme_stats 的锚点"
+          elif [ "$code" -ne 0 ]; then
+            echo "::warning::文档同步异常退出($code),继续提交数据"
+          fi
+          exit 0
 
       - name: Heartbeat
         run: uv run python tools/heartbeat.py
