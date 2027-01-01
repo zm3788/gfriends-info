@@ -19,7 +19,9 @@ BROWSER_HEADERS = {
     "User-Agent": USER_AGENT,
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
     "Accept-Language": "ja,en-US;q=0.8,en;q=0.7,zh-CN;q=0.6",
-    "Accept-Encoding": "gzip, deflate, br",
+    # 不要手写 Accept-Encoding: 客户端能解哪些编码要交给 httpx 自己声明。
+    # 手写 "gzip, deflate, br" 而环境里没有 brotli 解码器时,拿回来的是未解压的二进制,
+    # 页面被当成"没有链接的空壳",探针上表现为所有站都是 0 个详情链接。
     "Upgrade-Insecure-Requests": "1",
     "Sec-Fetch-Dest": "document",
     "Sec-Fetch-Mode": "navigate",
