@@ -1,11 +1,11 @@
 # gfriends-info
 
-独立的演员资料数据服务：自动抓取、聚合、发布演员资料 JSON，并提供只读查询接口。
+独立的演员资料数据服务：自动抓取、聚合、发布演员资料 JSON，二期再加只读查询接口。
 
-- 状态：已发布首版数据（L1 索引 32,555 条 / 48 片 / 19.2 MiB）；L2 档案抓取器已写但未实测
+- 状态：一期已上线。`data/Actors/` 发布 **32,579 条 / 48 片 / 20,617,993 B（约 19.7 MiB）**，其中 `with_profile=510`、`with_avatar=32,555`、`with_alias=432`；`wikipedia`、`wikidata` 在 GitHub Actions 每 6 小时自动补档案，`minnano` 走本地补（浏览器指纹，见 §6.4）
 - 待办：见 [TODO.md](TODO.md)（一期静态数据 / 二期只读 API / 三期演员写真元数据）
 - 建立日期：2027-01-01
-- 目标仓库：`zm3788/gfriends-info`
+- 仓库：`zm3788/gfriends-info`（公开，`main` 分支）
 - 服务对象：任何需要演员资料的客户端，不绑定某个应用
 
 > 这是一个独立项目。它只负责“生产演员数据 + 提供数据服务”，不包含任何客户端代码、客户端配置或客户端同步逻辑。
@@ -97,31 +97,38 @@ API 只读 Git 数据，不直接抓站；数据更新仍由 GitHub Actions 完�
 ```text
 gfriends-info/
 ├─ README.md                     # 本方案
+├─ TODO.md                       # 三期待办
 ├─ data/
 │  ├─ Actors/
 │  │  ├─ index.json              # 清单，最后写
 │  │  ├─ shard-00.json ... shard-47.json
-│  │  └─ README.md               # 数据格式规范
+│  │  └─ README.md               # 数据格式规范（给其他 agent / 客户端看）
 │  ├─ seed/
-│  │  ├─ priority.txt            # 优先补档案的演员名
-│  │  └─ extra.txt               # 手动补充的演员名
+│  │  ├─ priority.txt            # 优先补档案的演员名（3,391 个）
+│  │  ├─ extra.txt               # 手动补充的演员名
+│  │  └─ README.md               # 名单生成口径
 │  └─ search/
-│     └─ alias-00.json ...       # 别名/前缀索引（API 阶段）
+│     └─ alias-00.json ...       # 别名/前缀索引（API 阶段，尚未生成）
 ├─ state/
 │  ├─ actors.json                # 每个演员的抓取状态
 │  ├─ sites.json                 # 站点熔断状态
+│  ├─ last_run.json              # 每轮结果与站点健康度（诊断用）
 │  └─ heartbeat.json             # 防 60 天无提交停用
 ├─ scraper/
-│  ├─ sources/                   # 各站点适配器
-│  ├─ aggregate.py               # 多来源合并
-│  ├─ models.py                  # 数据模型
-│  └─ cli.py                     # 抓取入口
+│  ├─ sources/                   # 各站点适配器 + browser.py（浏览器指纹会话）+ generic.py（通用标签抽取器）
+│  ├─ probe.py                   # 站点可达性探针（probe 子命令）
+│  ├─ aggregate.py               # 多来源合并、到期判定、站点熔断
+│  ├─ models.py                  # 数据模型与字段优先级
+│  └─ cli.py                     # 抓取入口（l1 / l2 / sync / check / stats / probe）
 ├─ tools/
 │  ├─ actors_store.py            # bucket / pack / unpack / check
-│  └─ validate.py                # 结构和字段校验
+│  ├─ validate.py                # 结构和字段校验
+│  ├─ seed_from_allmovies.py     # 从 AllMovies 生成 priority.txt
+│  ├─ verify_published.py        # 按客户端方式走 HTTP 复核线上数据
+│  └─ heartbeat.py               # 闲置 30 天才写心跳
 ├─ worker/
 │  └─ src/                       # Cloudflare Worker（API 阶段）
-├─ tests/
+├─ tests/                        # 5 个文件、30 个用例
 └─ .github/
    └─ workflows/
       └─ actor-sync.yml
@@ -209,14 +216,18 @@ gfriends-info/
 
 ### 5.3 字段来源优先级
 
-| 字段 | 优先来源 |
-|---|---|
-| 生日、身高、三围、罩杯 | Minnano > JavDB > Wikipedia > ThePornDB > Avbase |
-| 简介 | Wikipedia > ThePornDB > JavDB > Avbase |
-| 别名 | 所有来源取并集 |
-| 头像 | GFriends > ThePornDB > JavDB > Avbase |
+实际顺序就是 `scraper/models.py` 里的三个元组，改代码即改优先级：
 
-已有字段来自更高优先级来源时不覆盖；同优先级来源可以更新值；新来源优先级更高才替换。
+| 字段 | 优先来源（左高右低） |
+|---|---|
+| 生日、身高、三围、罩杯、出生地（`PROFILE_FIELDS`） | `minnano > javdb > javdatabase > avbase > javbus > wikidata > wikipedia > theporndb` |
+| 简介、短句（`OVERVIEW_FIELDS`） | `wikipedia > theporndb > javdb > avbase > wikidata > javdatabase` |
+| 头像（`image_urls`） | `gfriends > javdb > theporndb > avbase > javbus > wikidata` |
+| 别名 | 所有来源取并集，不看优先级 |
+
+规则：已有字段来自更高优先级来源时不覆盖；同优先级来源可以更新值；新来源优先级更高才替换。
+
+注意 `minnano` 名义上是档案第一优先，但它**只在本地跑**（§6.4），因此 CI 里实际写档案的主力是 `wikipedia` 与 `wikidata`；本地跑过 minnano 的记录，之后 CI 的 wikipedia 数据不会把 minnano 已填的值改回去。
 
 ## 6. 数据来源与抓取策略
 
@@ -224,8 +235,8 @@ gfriends-info/
 
 | 层 | 内容 | 规模 | 更新方式 |
 |---|---|---|---|
-| L1 索引层 | 名字、别名、头像 URL、gfriends ID | 10.8 万头像条目；约 3–4 万唯一名字；归并后约 2.9 万候选演员 | 每天扫 gfriends Filetree |
-| L2 档案层 | 生日、身高、三围、出生地、简介 | 先做重点名单 | 每 6 小时抓一批 |
+| L1 索引层 | 名字、别名、头像 URL、gfriends ID | 10.8 万头像条目 → 归并后 **32,555** 条入库（现总数 32,579，含后续新增） | 每 6 小时随 sync 刷新 Filetree |
+| L2 档案层 | 生日、身高、三围、出生地、简介 | 已补 **510** 条（`with_profile`） | CI 每 6 小时抓一批（wikipedia/wikidata）+ 本地跑 minnano |
 
 L1 是基础服务，成本低、覆盖广。
 L2 是增值服务，按优先级逐步补，不追求一次抓完全部候选演员。
@@ -244,15 +255,16 @@ L2 是增值服务，按优先级逐步补，不追求一次抓完全部候选�
 
 #### 6.2.1 规模口径
 
-按 2027-01-01 的 `Filetree.json` 实测：
+按 2027-01-01 的 `Filetree.json` 实测（`scraper/sources/gfriends.py` 的解析口径）：
 
 | 口径 | 数量 |
 |---|---|
 | 头像条目 / 叶子文件 | 107,768 |
-| 唯一目标头像名 | 39,399 |
-| 去掉 `AI-Fix-` 前缀和 `-数字` 后缀后的候选演员 | 28,926 |
+| 唯一目标头像名 | 34,445 |
+| 名字过短被跳过（`MIN_NAME_LEN=2`） | 68 |
+| 按“基本名”归并后入库 | 32,555 |
 
-因此“10 万多个演员”不准确：10 万多是头像条目。按头像目标归并后，候选演员约 2.9 万个；这个数字仍可能因同名不同人、别名未归并而有偏差。
+因此“10 万多个演员”不准确：10 万多是头像条目。按头像目标归并后入库约 3.26 万条；这个数字仍可能因同名不同人、别名未归并而有偏差。早期估算写作 39,399 个唯一名 / 28,926 个候选，已被上表实测口径取代。
 
 数据会随 Gfriends Bot 更新变化，以上只是当前快照。
 
@@ -285,26 +297,25 @@ L2 是增值服务，按优先级逐步补，不追求一次抓完全部候选�
 
 独立实现，不依赖任何客户端：
 
-- `gfriends`：头像、别名、gfriends ID
-- `minnano`：生日、身高、三围、罩杯、出生地
-- `javdb`：档案、别名、头像、JavDB ID
-- `javdatabase`：生日、身高、三围、英文/别名（罗马字 slug）
-- `javbus`：档案、生日、身高、三围
-- `wikidata`：生日、身高、多语言别名（必须是 `P31=Q5` 且名字对得上）
-- `wikipedia`：简介、生日、出生地
-- `theporndb`：档案、头像（后续）
-- `avbase`：档案（后续）
+- `gfriends`：头像、别名、gfriends ID（已实现，`sources/gfriends.py`）
+- `wikipedia`：简介、生日、出生地（已实现，zh + ja MediaWiki API）
+- `wikidata`：生日、身高、多语言别名（已实现，必须是 `P31=Q5` 且名字对得上）
+- `minnano`：生日、身高、三围、罩杯、出生地（已实现，浏览器指纹会话，仅本地）
+- `javdatabase`：生日、身高、三围、英文/别名（已实现，罗马字 slug）
+- `javbus`：档案、生日、身高、三围（已实现，待复核）
+- `javdb`：档案、别名、头像、JavDB ID（已实现，待复核）
+- `theporndb` / `avbase`：**尚未实现**，只在字段优先级与 `validate.py` 白名单里预留了名字
 
-当前默认只开 `wikipedia, wikidata`（见 `scraper/cli.py` 的 `DEFAULT_SITES`），其余站点代码保留、需要时用 `--sites` 手动指定。2027-01-01 在 GitHub Actions 上实测（`state/last_run.json` 可查，`scraper/probe.py` 可复现）：
+当前默认只开 `wikipedia, wikidata`（`scraper/cli.py` 的 `DEFAULT_SITES`，workflow 的 `sites` 输入默认值也是这两个），其余站点代码保留、需要时用 `--sites` 手动指定。2027-01-01 在 GitHub Actions 上实测（`state/last_run.json` 可查，`scraper/probe.py` 可复现）：
 
 | 站点 | CI 可达性 | 结论 |
 | --- | --- | --- |
 | `gfriends` | 通（raw / jsDelivr） | 主力，32,555 条头像与别名 |
-| `wikipedia` | 通（zh + ja MediaWiki API） | 主力档案来源，30 个名字里 27–29 个有简介与生日，约 1.5 秒/人 |
+| `wikipedia` | 通（zh + ja MediaWiki API） | CI 里档案主力，30 个名字里 27–29 个有简介与生日，约 1.5 秒/人 |
 | `wikidata` | 通（`wbsearchentities` + `wbgetentities`） | 30/30 命中，生日、身高、多语别名，秒级 |
-| `javdatabase` | 通（搜索页 20 个 `/idols/` 链接） | 能抓，但站点用罗马字 slug，中文名匹配经常失败，实测 30 个名字 0 命中；故不放进默认站点 |
-| `minnano` | 本地通（浏览器指纹），CI 403 | 普通 `httpx`/`curl` 在本机会被掐断 TLS 握手（`WinError 10054` / `curl: (35)`），同一台机器用浏览器却能打开——拦的是 TLS 指纹而非 IP。改用 `curl_cffi` 的 `impersonate="chrome"`（`scraper/sources/browser.py`）后首页、搜索页、演员页全部 200，实测 60 个假名里 21 个命中、补出 63 条档案。CI 侧仍按数据中心 IP 拦，故默认不在 CI 跑，只在本地 `--sites minnano --kana-only` |
-| `javdb` | 能连，但 0 条 | 返回 200 却是 Cloudflare 验证页或结构变化，检索不到 `/actors/` 链接；同样保留待手动复核 |
+| `javdatabase` | 通（搜索页 20 个 `/idols/` 链接） | 能抓，但站点用罗马字 slug，中文名匹配经常失败，实测 30 个名字 0 命中；不进默认站点 |
+| `minnano` | 本地通（浏览器指纹），CI 403 | 普通 `httpx`/`curl` 在本机会被掐断 TLS 握手（`WinError 10054` / `curl: (35)`），同一台机器用浏览器却能打开——拦的是 TLS 指纹而非 IP。改用 `curl_cffi` 的 `impersonate="chrome"`（`scraper/sources/browser.py`）后首页、搜索页、演员页全部 200；本地实测 360 个假名命中 277（76.9%）、耗时 735 秒（约 2 秒/人），`with_profile` 209 → 486。CI 侧仍按数据中心 IP 拦，故只在本地跑：`--sites minnano --kana-only` |
+| `javdb` | 能连，但 0 条 | 返回 200 却是 Cloudflare 验证页或结构变化，检索不到 `/actors/` 链接；保留待复核 |
 | `javbus` | 首页能过年龄 cookie，搜索 0 条 | `/searchstar/<名字>` 一律 404（GET/POST 都试过），适配器留着待复核 |
 | `avbase` | SPA | Next.js 前端渲染，服务端拿不到 `/actress/` 链接 |
 | `av-wiki` | 通但是作品站 | `wp-json` 能搜到条目，内容都是单部作品页，不是演员档案源 |
@@ -312,6 +323,14 @@ L2 是增值服务，按优先级逐步补，不追求一次抓完全部候选�
 | `avdbs` | 通（韩文站） | 未做适配；若后续要接，需按韩文名检索 |
 
 除上述站点，线上没有找到其他可用且合规的公开演员档案源；再扩只能走自建缓存或购买数据。
+
+**minnano 的本地用法**（CI 不跑）：
+
+```powershell
+.\.venv\Scripts\python.exe -m scraper.cli l2 --sites minnano --kana-only --limit 1500
+```
+
+`--kana-only` 只处理名字带假名的记录：库里 32,579 条中有约 1.5 万条是假名名（命中率约 77%），中文译名与罗马字名该站查不到。跑完 `tools/actors_store.py pack` 已写入分片，直接 commit 即可；建议每批 1500 个（约 50 分钟），中途可随时中断，已写入的不会丢。
 
 抓取要求：
 
@@ -329,22 +348,24 @@ L2 是增值服务，按优先级逐步补，不追求一次抓完全部候选�
 `.github/workflows/actor-sync.yml`：
 
 1. checkout 本仓库。
-2. 安装 Python 依赖。
-3. 同步 gfriends Filetree，更新 L1 索引。
-4. 按优先级选一批演员，抓 L2 档案。
-5. 合并新旧记录，保持字段来源优先级。
-6. `tools/actors_store.py pack` 写分片。
-7. `tools/validate.py` 校验。
-8. 有变化才 commit；push 用 `git push origin HEAD:main`，冲突时 `git fetch origin main` 后 rebase 到该分支重试，三轮仍失败才放弃本轮。
-9. 更新 `state/heartbeat.json`。
-10. 输出任务摘要：索引数、补全数、更新数、跳过数、各站成功/失败。
+2. 安装依赖（`httpx`、`pytest`、`curl-cffi`）。
+3. 跑单测（`uv run pytest -q`，30 项）。
+4. 同步 gfriends Filetree，更新 L1 索引。
+5. 按优先级选一批演员，抓 L2 档案（`--kana-only` 可把名单收窄到假名名，给 minnano 用）。
+6. 合并新旧记录，保持字段来源优先级。
+7. `tools/actors_store.py pack` 写分片。
+8. `tools/validate.py` 校验。
+9. 有变化才 commit；push 用 `git push origin HEAD:main`，冲突时 `git fetch origin main` 后 rebase 到该分支重试，三轮仍失败才放弃本轮。
+10. 更新 `state/heartbeat.json`（闲置 30 天才写）。
+11. 输出任务摘要：索引数、补全数、更新数、跳过数、各站成功/失败。
 
 触发：
 
-- `schedule: '0 */6 * * *'`，每 6 小时。
-- `workflow_dispatch`，可手动指定 `limit`、`sites`、`dry_run`。
-- `concurrency: actor-sync`，不取消正在跑的任务。
-- `timeout-minutes: 45`。
+- `schedule: '0 */6 * * *'`，每 6 小时，`--limit 400`。
+- `push` to `main`，但只在改动 `.github/workflows/actor-sync.yml`、`scraper/**`、`tools/**`、`tests/**`、`pyproject.toml` 时触发，跑 30 个名字的小批量；自动提交只碰 `data/` 和 `state/`，不会触发自己。
+- `workflow_dispatch` 手动指定 `limit`、`sites`、`skip_l1`、`dry_run`、`kana_only`。
+- 探针：把 `env.PROBE_SITES` 临时填成站点名，这一轮只跑 `probe`、不做同步（结果写 `state/last_run.json`）。
+- `concurrency: actor-sync`，不取消正在跑的任务；`timeout-minutes: 45`。
 
 ### 7.1 状态文件
 
@@ -395,14 +416,14 @@ GitHub 公开仓 60 天无活动会自动停用 `schedule`。本仓库如果公�
 
 ### 7.3 Secrets
 
-| Secret | 用途 |
+| Secret / 变量 | 用途 |
 |---|---|
-| `JAVDB_COOKIE` | JavDB 需要时注入 |
+| `PROXY_URL` | 出口代理。`scraper/sources/base.py` 会读它（退回 `HTTPS_PROXY` / `ALL_PROXY`），本地跑被 SNI 掐断的站点、或 CI 走住宅代理都靠它 |
+| `JAVDB_COOKIE` | JavDB 需要时注入（适配器目前未取用） |
 | `THEPORNDB_API_KEY` | ThePornDB API（后续） |
-| `PROXY_URL` | 站点需要代理时使用 |
 | 其他站点 cookie | 按需注入 |
 
-本仓库提交使用 `GITHUB_TOKEN`，权限 `contents: write`。
+本仓库提交使用 `GITHUB_TOKEN`，权限 `contents: write`。本机推送用 SSH（`git@github.com:zm3788/gfriends-info.git`），不走 PAT。
 
 ## 8. API 设计
 
@@ -457,22 +478,23 @@ GET /v1/avatars/{key}
 
 ## 9. 数据规模
 
-按 2027-01-01 的 gfriends Filetree 实测，使用紧凑 JSON、48 分片、不存 `raw` 和图片二进制估算：
+现场实测（2027-01-01，`data/Actors/` 当前版本，紧凑 JSON、48 分片、不存 `raw` 和图片二进制）：
 
-| 场景 | 记录数 | 总计 raw | 48 片每片 | 总 gzip |
-|---|---:|---:|---:|---:|
-| 仅 L1 头像/别名索引 | 34,146 | 20.3 MB / 19.3 MiB | 369–445 KiB | 约 1.2 MiB |
-| L1 + 首批 3,391 档案 | 34,814 | 22.6 MB / 21.6 MiB | 414–495 KiB | 约 1.3 MiB |
-| L1 + 全部候选演员档案（上限） | 34,814 | 42.9 MB / 40.9 MiB | 784–931 KiB | 约 1.5 MiB |
+| 项 | 实测值 |
+|---|---|
+| 记录数 | 32,579（`with_profile=510`、`with_avatar=32,555`、`with_alias=432`） |
+| 分片 | 48 片，每片 610–732 条 |
+| raw 总计 | 20,617,993 B ≈ 19.7 MiB |
+| 单片 raw | 381,138 – 471,039 B（约 372–460 KiB） |
+| 48 片 gzip 合计 | 1,805,888 B ≈ 1.72 MiB |
+| `index.json` | 6,341 B |
 
 说明：
 
-- 记录数按“每个唯一 gfriends 文件名一条”估算，3.4 万条；如果先合并别名再入库，条数会降到约 2.9 万，但每条更长，总大小不会线性下降。
-- 首批档案按 3,391 个名字估算，其中 2,723 个能直接匹配 gfriends，668 个是新增记录。
-- 全部档案是上限估算，使用固定示例字段和约 100 字简介；实际简介长度、别名数量、多图数量会让结果上下浮动约 15%。
-- `index.json` 约 6.5 KB（48 片），可忽略。
-- 48 片时当前单片约 0.45 MiB，全部档案约 0.85 MiB，均低于 GitHub 单文件限制；若以后想压到 500 KiB/片以内，用 96 片；再细分到 200 KiB 需要 200 片以上，收益已很小。
-- 不存图片二进制，仓库不会变成 10 GB；但每次更新会改写分片，Git 历史会慢慢增长，后续可按年做数据快照或迁移到 R2。
+- 单片 0.37–0.46 MiB，远低于 GitHub 单文件限制；如果以后要把单片压到 500 KiB 以内并留余量，用 96 片。
+- 档案字段（`with_profile`）从 510 往上补时，总大小近似线性增长：每条档案约 150–400 B（取决于简介长度）。
+- 不存图片二进制，仓库不会变成 10 GB；但每轮更新都会改写分片，Git 历史会慢慢增长，后续可按年做数据快照或迁移到 R2。
+- 客户端能接受的下载量参考：拉全量 48 片 ≈ 19.7 MiB（gzip 后 ≈ 1.7 MiB）；只查一个人只需 `index.json` + 1 片 ≈ 0.4 MiB。
 
 
 ## 10. 实施阶段
@@ -493,22 +515,23 @@ GET /v1/avatars/{key}
 ### 阶段 2：L1 gfriends 索引（已完成）
 
 - `scraper/sources/gfriends.py`：读 `Filetree.json`（jsDelivr 优先，raw 兜底），按基本名归并。
-- 实跑产出 32,555 条记录，全部带头像，328 条带别名。
+- 实跑产出 32,555 条记录，全部带头像；现在总数 32,579（后续新增记录来自档案与别名）。
 
-### 阶段 3：L2 档案抓取（wikipedia 已实测打通）
+### 阶段 3：L2 档案抓取（进行中）
 
-- `scraper/sources/minnano.py`、`javdb.py`、`wikipedia.py` 三个适配器。
-- 2027-01-01 在 GitHub Actions 上跑通 `wikipedia`：两轮各 20 个名字，19 有简介与生日、1 个查无此人，约 1.5 秒/人；
-  字段带 `field_sources` 归属，`with_profile` 从 0 涨到 38。
-- `minnano` 在 CI 侧一律 403（数据中心 IP）；本地用浏览器指纹会话可正常抓（见 §6.4），所以它走本地补档案、不进 CI 默认站点。
-- 修掉三个一开始就带着的问题：适配器把网络错误 `except` 掉、`--limit` 先截名单再筛到期（导致固定前 N 人反复跑、后面 3,371 个永远轮不到）、每站每次抓取新建限速器（等于不限速）。
+- 适配器：`wikipedia`、`wikidata`、`minnano`、`javdatabase`、`javbus`、`javdb`，另有 `scraper/sources/generic.py`（通用标签抽取器）与 `probe.py`（站点探针）。
+- 实测结果：`wikipedia` 30 个名字命中 27–29（约 1.5 秒/人）；`wikidata` 30/30（生日、身高、多语别名，秒级）；`minnano` 本地 360 个假名命中 277（约 2 秒/人）；`javdatabase` 30 个名字 0 命中（中文名对不上罗马字 slug）；`javbus` 搜索一律 404；`javdb` 200 但是 Cloudflare 验证页。
+- `with_profile` 从 0 → 510，`field_sources` 逐字段记录归属。
+- 修掉四个一开始就带着的问题：适配器把网络错误 `except` 掉（导致"整站被墙"被记成"查无此人"）、`--limit` 先截名单再筛到期（固定前 N 人反复跑）、每站每次抓取新建限速器（等于不限速）、请求头手写 `Accept-Encoding: …br` 而环境无 brotli 解码器（整站被当空壳页，`javdatabase` 因此假性不可用）。
+- 2027-01-01 追加：`minnano` 改用 `curl_cffi` 浏览器指纹会话后可抓，新增 `--kana-only` 把名单收窄到假名名。
 
 ### 阶段 4：工作流（已跑通）
 
 - `.github/workflows/actor-sync.yml`：每 6 小时 + 手动 dispatch + 代码路径 push，单测 → 同步 → 校验 → 心跳 → 有变化才提交。
-- 排程默认 `--limit 400`（约 10 分钟，3391 个名字约 9 轮覆盖完），push 触发走 30 个名字的小批量。
-- `state/actors.json`（每人抓取状态与 30 天复议）、`state/sites.json`（连续 3 次失败才熔断）、`state/heartbeat.json`（闲置 30 天才写）。
-- `state/last_run.json`：每轮结果与站点健康度。Actions 的运行日志需要授权才能下载，所以诊断信息跟着数据一起提交，raw 上可直接看。
+- 默认 `--limit 400`、站点 `wikipedia,wikidata`（约 10 分钟）；push 触发走 30 个名字的小批量。
+- `state/actors.json`（每人抓取状态与 7 天复议）、`state/sites.json`（连续 3 次失败才熔断，退避 1h/6h/24h/7d）、`state/heartbeat.json`（闲置 30 天才写）。
+- `state/last_run.json`：每轮结果与站点健康度。Actions 运行日志需要授权才能下载，所以诊断信息跟着数据一起提交，raw 上可直接看。
+- 提交步骤用 `git push origin HEAD:main` 并在失败时 `git fetch origin main` 后 rebase（早期用裸 `git push` + `git pull --rebase`，在游离 HEAD 下重试三次即失败，曾丢掉一整轮抓取结果）。
 
 ### 阶段 5：只读 API（未开始）
 
@@ -525,12 +548,12 @@ GET /v1/avatars/{key}
 
 ## 11. 风险与边界
 
-- GitHub Actions 访问 Minnano / JavDB / Wikipedia 的稳定性未实测；先小批量跑一周。
+- 站点可达性已实测（§6.4）：CI 只有 `wikipedia`、`wikidata` 稳定可用，`minnano` 只能在本地跑，`javdb`/`javbus`/`javdatabase` 命中为 0。覆盖率提升受限于此，不是抓取速度问题。
 - 公开仓有 60 天定时停用规则；心跳必须保留。
-- gfriends 全部候选演员的全量档案抓取成本很高，第一版只做索引 + 重点档案。
+- gfriends 全部候选演员的全量档案抓取成本很高，一期只做索引 + 重点档案。
 - 演员名有歧义时跳过，不硬匹配；靠 `provider_ids` 和别名提高命中率。
-- 云端数据会过期；30 天刷新，失败保留旧记录，不删除。
-- 站点反爬、验证码、地区限制都可能失败；按站点熔断，不影响其他来源。
+- 数据会过期；每人 30 天内不重复抓，站点回答"没这个人"按 7 天后再问，失败保留旧记录，不删除。
+- 站点反爬、验证码、地区限制都可能失败；按站点熔断，不影响其他来源（熔断只暂停该站，已写入分片的数据不受影响）。
 - 数据公开时注意来源站点条款和署名要求；不发布 `raw` 页面和 cookie。
 - API 阶段如果流量大，GitHub raw 可能限流；需要 CDN/边缘缓存或迁移到 R2。
 
@@ -538,14 +561,16 @@ GET /v1/avatars/{key}
 
 ### 已拍板
 
-1. 项目分三期：一期静态数据与档案抓取，二期只读 API，三期演员写真元数据；API 不在一期做。
+1. 项目分三期：一期静态数据与档案抓取，二期只读 API，三期演员写真元数据；**API 不在一期做**。
+2. 仓库名 `zm3788/gfriends-info`，且为**公开仓**（数据公开、secrets 只放 Actions）。
+3. 默认档案站点为 `wikipedia, wikidata`；`minnano` 走本地补；其余站点保留代码、不默认启用。
+4. 数据形态 `schema 1` + `fnv1a32-mod` + 48 片，客户端按 `index.json` 读 `shard_count`，不写死 48。
 
 ### 待拍板
 
-1. 仓库公开还是私有。若要做公开数据服务，建议数据公开、secrets 只放 Actions；若不想公开，API 需要服务端 token。
-2. L2 首批名单已按 AllMovies 生成（3,391 个）；是否还要按 gfriends 图片数量/名字完整度调整顺序。
-3. 第一版站点是否只开 `gfriends + minnano + javdb + wikipedia`。建议是。
-4. 仓库名是否就用 `zm3788/gfriends-info`。
+1. L2 首批名单仍按 AllMovies 生成的 3,391 个名字排；是否再按 gfriends 图片数量/名字完整度调整顺序。
+2. 覆盖率继续往上走的路子：本地每晚跑 minnano（受限于假名名约 1.5 万条），还是接付费/自建数据源。
+3. 二期 API 开工时机：等 `with_profile` 到某个阈值（如 50%）再动，还是并行做。
 
 ## 13. 数据服务契约
 
@@ -610,4 +635,29 @@ index: 6339B schema=1 shards=48 total=32555
 即线上 48 片的 `bytes`/`sha256`/`count` 与 `index.json` 完全一致、`key` 无重复、桶归属正确 —— 也顺带证明 `.gitattributes` 的 `eol=lf` 生效（换成 CRLF 会立刻 sha256 不符）。
 
 公开仓还有个附带好处：Actions 对公开仓库的标准 runner **不计分钟数**，这个仓库 6 小时一轮的抓取不会再挤占账号额度。
+
+### 14.1 首版之后的状态（2027-01-01 14:30 CST，当前口径）
+
+上表与下面的校验输出是**首版**（19.2 MiB / 32,555 条 / 15 个用例）的记录，保留作历史。当前实际状态：
+
+| 项 | 当前值 |
+|---|---|
+| 记录数 / 分片 | 32,579 / 48 |
+| raw 总计 | 20,617,993 B ≈ 19.7 MiB（单片 381–471 KiB，gzip 合计 ≈ 1.72 MiB） |
+| `stats` | `with_profile=510`、`with_avatar=32,555`、`with_alias=432` |
+| 单测 | 30 项（`tests/` 5 个文件：actors_store / generic / new_sources / sync_behavior） |
+
+`tools/verify_published.py` 按客户端方式走 HTTP 复核的最新输出：
+
+```text
+取数地址: https://raw.githubusercontent.com/zm3788/gfriends-info/main/data/Actors
+index: 6341B schema=1 shards=48 total=32579
+updated_at: 2027-01-01T06:25:04Z stats={'with_profile': 510, 'with_avatar': 32555, 'with_alias': 432}
+48 片全部校验通过: total=32579 keys=32579
+jsDelivr 参考: updated_at=2027-01-01T03:40:10Z(分支缓存会滞后,只可用于按 commit 固定的地址)
+```
+
+即线上 48 片的 `bytes`/`sha256`/`count` 与 `index.json` 完全一致、`key` 无重复；jsDelivr `@main` 仍停在 `03:40` 的旧版本，印证了 §3.1 的结论。
+
+自动补档案的节奏：CI 每 6 小时跑 `wikipedia,wikidata`（每轮 400 个名字）；`minnano` 由本地手动跑（§6.4），跑完直接 commit —— 它拿到的生日/三围在字段优先级里高于 wikipedia，后续 CI 不会覆盖掉。
 

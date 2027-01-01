@@ -61,13 +61,15 @@ function fnv1a32(text) {
   "schema": 1,
   "algorithm": "fnv1a32-mod",
   "shard_count": 48,
-  "updated_at": "2027-01-01T00:00:00Z",
-  "total": 32555,
-  "count": 32555,
-  "stats": {"with_profile": 0, "with_avatar": 32555, "with_alias": 328},
-  "shards": [{"name": "shard-00.json", "count": 688, "bytes": 419231, "sha256": "…"}]
+  "updated_at": "2027-01-01T06:25:04Z",
+  "total": 32579,
+  "count": 32579,
+  "stats": {"with_profile": 510, "with_avatar": 32555, "with_alias": 432},
+  "shards": [{"name": "shard-00.json", "count": 710, "bytes": 457285, "sha256": "…"}]
 }
 ```
+
+（上面是 2027-01-01 的实测值：32,579 条、单片 610–732 条 / 381–471 KiB、全部 48 片合计约 19.7 MiB、gzip 约 1.7 MiB。数值会随每轮同步变化，客户端只按字段读，不要抄这些常量。）
 
 - `total` 与 `count` 恒等，且必须等于所有片 `count` 之和。
 - `updated_at` 是 UTC ISO 秒级时间。
@@ -97,7 +99,8 @@ function fnv1a32(text) {
 
 - **空字段省略，不写 `null`、不写空串。**
 - `aliases` 取并集，不因某次抓取失败而删除；`name` 改名只改 `name`，`key` 不动。
-- `field_sources` 的站点名只允许 `gfriends / minnano / javdb / wikipedia / theporndb / avbase`。
+- `field_sources` 的站点名只允许 `gfriends / minnano / javdb / javdatabase / javbus / wikidata / wikipedia / theporndb / avbase`（与 `tools/validate.py` 的 `SOURCES` 白名单一致）。
+- `field_sources` 的字段名只允许记录里真实存在的字段；某个字段没写来源就不写这个键。
 - 不发布 raw 页面快照、cookie、图片二进制。
 
 ## 6. 写入顺序与原子性
@@ -121,6 +124,10 @@ function fnv1a32(text) {
 
 `data/seed/priority.txt` 只是**抓取队列**（先补哪些人的档案），不参与发布；发布数据只由 `data/Actors/` 表达。
 
+数据是谁写的：GitHub Actions 每 6 小时跑一轮 `wikipedia,wikidata` 并提交；`minnano` 只能在本机跑
+（`python -m scraper.cli l2 --sites minnano --kana-only --limit N`），跑完同样落到这里再提交。
+两条路都经 `tools/actors_store.pack()` 写盘，所以格式完全一致。
+
 ## 9. 取数地址
 
 仓库公开，无需 token：
@@ -132,8 +139,8 @@ https://raw.githubusercontent.com/zm3788/gfriends-info/main/data/Actors/shard-XX
 ```
 
 **不要用 jsDelivr 的 `@main` 取这些文件。** 它的分支缓存是按文件记的，机器人一提交就会出现
-`index.json` 是新的、分片还是旧的，按 `sha256` 校验必然失败（2027-01-01 实测：jsDelivr 停在首版
-`with_profile=0` 的数据，raw 上已经涨到 68）。一定要走 jsDelivr 就钉在某个 commit 上：
+`index.json` 是新的、分片还是旧的，按 `sha256` 校验必然失败（2027-01-01 实测：raw 上 `with_profile`
+已到 510、`updated_at=06:25`，jsDelivr `@main` 还停在 `03:40` 那版）。一定要走 jsDelivr 就钉在某个 commit 上：
 
 ```text
 https://cdn.jsdelivr.net/gh/zm3788/gfriends-info@<commit-sha>/data/Actors/index.json
@@ -141,4 +148,5 @@ https://cdn.jsdelivr.net/gh/zm3788/gfriends-info@<commit-sha>/data/Actors/index.
 
 缓存过渡期的正确做法：`sha256` 对不上就等 5–10 秒重挤一次，或换到另一个源；连续多次（超过 10 分钟）
 都对不上才当成数据问题。raw 本身也有几分钟的边缘缓存，所以同一轮里要把 `index.json` 和各片当成
-同一份快照来看 —— 校验通过才算拿到一致快照，不然重试。
+同一份快照来看 —— 校验通过才算拿到一致快照，不然重试。仓库自带的复核脚本：
+`python tools/verify_published.py`（默认走 raw，加 `--cdn` 才走 jsDelivr）。
