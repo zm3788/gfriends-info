@@ -126,12 +126,19 @@ function fnv1a32(text) {
 仓库公开，无需 token：
 
 ```text
-# CDN（推荐，带边缘缓存）
-https://cdn.jsdelivr.net/gh/zm3788/gfriends-info@main/data/Actors/index.json
-https://cdn.jsdelivr.net/gh/zm3788/gfriends-info@main/data/Actors/shard-XX.json
-
-# 备用
+# 首选
 https://raw.githubusercontent.com/zm3788/gfriends-info/main/data/Actors/index.json
+https://raw.githubusercontent.com/zm3788/gfriends-info/main/data/Actors/shard-XX.json
 ```
 
-同一轮里不要混用两个源：CDN 有缓存延迟，可能出现 `index.json` 已是新版、某片还是旧版，校验会失败 —— 这属于正常现象，重试或换源即可，**不要**因此认为数据损坏。
+**不要用 jsDelivr 的 `@main` 取这些文件。** 它的分支缓存是按文件记的，机器人一提交就会出现
+`index.json` 是新的、分片还是旧的，按 `sha256` 校验必然失败（2027-01-01 实测：jsDelivr 停在首版
+`with_profile=0` 的数据，raw 上已经涨到 68）。一定要走 jsDelivr 就钉在某个 commit 上：
+
+```text
+https://cdn.jsdelivr.net/gh/zm3788/gfriends-info@<commit-sha>/data/Actors/index.json
+```
+
+缓存过渡期的正确做法：`sha256` 对不上就等 5–10 秒重挤一次，或换到另一个源；连续多次（超过 10 分钟）
+都对不上才当成数据问题。raw 本身也有几分钟的边缘缓存，所以同一轮里要把 `index.json` 和各片当成
+同一份快照来看 —— 校验通过才算拿到一致快照，不然重试。
