@@ -588,7 +588,9 @@ GET /v1/avatars/{key}
 1. ~~扩面池 1.3 万个假名名字的抓取节奏~~：**已拍板并跑完**（本地每批 100 个、批完 commit + push，136 批 / 13,317 个 / 13 小时，2027-01-02 结束）。
 2. 覆盖率怎么继续往上走：扩面池剩下的 22,253 个 key 全是中文译名/罗马字名，minnano 按名字检索基本 0 命中。要提覆盖率得换能按中文名检索的源、或接付费/自建数据源（`avdbs` 按韩文名可试）。
 3. 二期 API 开工时机：`with_profile` 现在 10,449 / 32,702 ≈ 32%，是等某个阈值还是随时开工。
-4. jsDelivr 主 CDN 在本机已不可达（2027-01-02 实测 `cdn.jsdelivr.net` 与 `fastly` 超时、`raw.githubusercontent.com` 超时、`gcore.jsdelivr.net` 1.1 秒可用）：`image_urls` 是否要补第二域名候选。
+4. `image_urls` 的主地址要不要写成 raw GitHub（或补第二域名）：jsDelivr 对部分图片会 301 到 raw、行为按文件而异，HEAD 与 GET 也不一致；目前数据保持 jsDelivr 主地址 + raw 写进 `source_urls` 备用，客户端需能跟随跳转。
+
+> 2027-01-02 曾把“jsDelivr / raw 全部超时、只有 gcore 可用”写进 §14，重测无法复现，该结论已作废（见 §14 的更正说明）。
 
 ## 13. 数据服务契约
 
@@ -636,7 +638,16 @@ GET /v1/avatars/{key}
 
 **头像 URL**：jsDelivr（`cdn.jsdelivr.net/gh/gfriends/gfriends@master/Content/...`）为主，raw GitHub 写进 `source_urls` 作备用。首版实测（2027-01-01）jsDelivr 可取（HEAD 200）、raw 在同一网络下超时，所以顺序不能反。每人最多留 4 张。
 
-**2027-01-02 复测变了**：同一台机器上 `cdn.jsdelivr.net`、`fastly.jsdelivr.net`、`raw.githubusercontent.com` 全部超时，只有 `gcore.jsdelivr.net` 可用（同一张图 1.1 秒 200）。说明主 CDN 的可达性会随网络环境漂移，不是长期稳定选择 —— 客户端最好自己准备多域名候选，见 §12 待拍板第 4 条。
+**2027-01-02 复测（纠正 2027-01-01 的错误结论）**：当天一度测得 `cdn.jsdelivr.net`、`fastly.jsdelivr.net`、`raw.githubusercontent.com` 全部超时，据此写成“只有 gcore 可用”，**这个结论不可复现，已作废**。同一台机器重测：DNS 与 TCP 443 全部正常（cdn 与 gcore 同为 Cloudflare 的 104.16.179–180.112，raw 为 185.199.108–111.133），`curl_cffi`（chrome 指纹）与 PowerShell 两种客户端访问 cdn/gcore/raw 均 200，随机抽 40 条 `image_urls` 40/40 返回 200，平均约 0.8 秒/张。
+
+真正值得注意的是**跳转**：jsDelivr 对 gfriends 的部分图片不亲自出图，而是 301 到 raw ——
+
+```text
+GET https://cdn.jsdelivr.net/gh/gfriends/gfriends@master/Content/y-Minnano/AI-Fix-AYUMI.jpg
+→ 301, Location: https://raw.githubusercontent.com/gfriends/gfriends/master/Content/y-Minnano/AI-Fix-AYUMI.jpg
+```
+
+同一时刻 `Filetree.json`（6.5 MB）、`README.md` 等文件是直出 200，那张 JPG 用 HEAD 请求也返回 200。也就是说 jsDelivr 的行为按文件而异、HEAD 与 GET 还不一致，**“jsDelivr 为主”在图片上并不成立，至少要有一部分图片最终落在 raw**。所以：客户端必须能跟随 301（不能假设 jsDelivr 一定自己缓存图片），`image_urls` 暂不需要改动。
 
 **踩过的坑**：
 
