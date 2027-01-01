@@ -17,8 +17,8 @@ import sys
 from scraper import aggregate
 from tools import actors_store, validate
 
-DEFAULT_SITES = ("minnano", "wikipedia")
-ALL_SITES = ("minnano", "javdb", "wikipedia")
+DEFAULT_SITES = ("wikipedia", "wikidata")
+ALL_SITES = ("wikipedia", "wikidata", "javbus", "minnano", "javdb")
 
 
 def _print(value: dict) -> None:

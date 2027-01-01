@@ -4,6 +4,6 @@
 新增站点只需在这里挂上模块并补进 ``aggregate.SITE_LIMITERS``。
 """
 
-from scraper.sources import gfriends, javdb, minnano, wikipedia
+from scraper.sources import gfriends, javbus, javdb, minnano, wikidata, wikipedia
 
-__all__ = ["gfriends", "javdb", "minnano", "wikipedia"]
+__all__ = ["gfriends", "javbus", "javdb", "minnano", "wikidata", "wikipedia"]

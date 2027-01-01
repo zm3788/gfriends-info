@@ -17,7 +17,7 @@ from tools import actors_store
 STATE_DIR = actors_store.STATE_DIR
 PRIORITY_FILE = actors_store.ROOT / "data" / "seed" / "priority.txt"
 EXTRA_FILE = actors_store.ROOT / "data" / "seed" / "extra.txt"
-SITE_LIMITERS = {"minnano": 1.0, "javdb": 0.5, "wikipedia": 1.0}
+SITE_LIMITERS = {"minnano": 1.0, "javdb": 0.5, "javdatabase": 0.5, "avbase": 0.5, "javbus": 0.5, "wikidata": 2.0, "wikipedia": 1.0}
 #: 失败退避(小时): 连续失败 1/2/3 次及以上
 BACKOFF_HOURS = (1, 6, 24, 168)
 #: 连续失败到这个次数才真正熔断。只失败一次就封站会挡住偶发超时,

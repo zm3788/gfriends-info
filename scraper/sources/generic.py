@@ -28,6 +28,11 @@ CUP_VALUE = re.compile(r"[BＢ]\s*(\d{2,3})\s*[\(（]?\s*([A-K])\s*[\)）]?")
 BUST_VALUE = re.compile(r"[BＢ]\s*(\d{2,3})")
 WAIST_VALUE = re.compile(r"[WＷ]\s*(\d{2,3})")
 HIP_VALUE = re.compile(r"[HＨ]\s*(\d{2,3})")
+#: 中文站用"胸围/腰围/臀围/罩杯",日文站用"バスト/ウエスト/ヒップ"
+BUST_LABEL = r"(?:胸圍|胸围|バスト)"
+WAIST_LABEL = r"(?:腰圍|腰围|ウエスト|ウェスト)"
+HIP_LABEL = r"(?:臀圍|臀围|ヒップ)"
+CUP_LABEL = r"(?:罩杯|カップ)"
 THREE_VALUE = re.compile(r"(\d{2,3})\s*[-－/]\s*(\d{2,3})\s*[-－/]\s*(\d{2,3})")
 CUP_ONLY = re.compile(r"([A-K])\s*カップ|カップ\s*([A-K])")
 ALIAS_LABEL = r"(?:別名|别名|別名義|旧芸名|其他名)"
@@ -93,7 +98,7 @@ def extract_profile(html: str, url: str | None = None) -> SourceResult | None:
         if candidate and not re.search(r"\d{4}", candidate):
             fields["birthplace"] = candidate
 
-    # 三围: 优先 B/W/H 标签式,再退回 88-58-86 连写式
+    # 三围: 优先 B/W/H 标签式,再退回 88-58-86 连写式,最后才按中文/日文标签各取一个
     bust = WAIST = hip = None
     if match := CUP_VALUE.search(text):
         bust = _bounded("bust", int(match.group(1)))
@@ -110,12 +115,23 @@ def extract_profile(html: str, url: str | None = None) -> SourceResult | None:
             if all(three):
                 bust, WAIST, hip = three  # type: ignore[assignment]
                 break
+    if not bust:
+        if match := re.search(BUST_LABEL + r"[\s:：]{0,6}(\d{2,3})", text):
+            bust = _bounded("bust", int(match.group(1)))
+    if not WAIST:
+        if match := re.search(WAIST_LABEL + r"[\s:：]{0,6}(\d{2,3})", text):
+            WAIST = _bounded("waist", int(match.group(1)))
+    if not hip:
+        if match := re.search(HIP_LABEL + r"[\s:：]{0,6}(\d{2,3})", text):
+            hip = _bounded("hip", int(match.group(1)))
     for field_name, value in (("bust", bust), ("waist", WAIST), ("hip", hip)):
         if value:
             fields[field_name] = value
     if "cup" not in fields:
         if match := CUP_ONLY.search(text):
             fields["cup"] = match.group(1) or match.group(2)
+        elif match := re.search(CUP_LABEL + r"[\s:：]{0,6}([A-K])", text):
+            fields["cup"] = match.group(1)
 
     aliases: list[str] = []
     if alias_text := _near(text, ALIAS_LABEL, 60):

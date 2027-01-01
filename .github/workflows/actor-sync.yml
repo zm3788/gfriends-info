@@ -24,9 +24,9 @@ on:
         type: string
         default: "400"
       sites:
-        description: "档案站点,逗号分隔: wikipedia,javdb,minnano"
+        description: "档案站点,逗号分隔: wikipedia,wikidata,javbus,javdb,minnano"
         type: string
-        default: "wikipedia"
+        default: "wikipedia,wikidata,javbus"
       skip_l1:
         description: "跳过 gfriends 索引刷新"
         type: boolean
@@ -47,7 +47,7 @@ env:
   PYTHON_VERSION: "3.13"
   PYTHONUTF8: "1"
   # 置非空则这一轮只跑站点探针,不做同步。排查"某站能不能用"时临时填站点名,查完清空。
-  PROBE_SITES: "wikidata,javdatabase,avbase,javbus,av-wiki,actress-dmm,javlibrary"
+  PROBE_SITES: ""
 
 jobs:
   sync:
@@ -78,11 +78,11 @@ jobs:
         if: env.PROBE_SITES == ''
         env:
           LIMIT: ${{ github.event.inputs.limit || (github.event_name == 'push' && '30' || '400') }}
-          SITES: ${{ github.event.inputs.sites || 'wikipedia' }}
+          SITES: ${{ github.event.inputs.sites || 'wikipedia,wikidata,javbus' }}
           SKIP_L1: ${{ github.event.inputs.skip_l1 }}
           DRY_RUN: ${{ github.event.inputs.dry_run }}
         run: |
-          args="sync --limit ${LIMIT:-400} --sites ${SITES:-wikipedia}"
+          args="sync --limit ${LIMIT:-400} --sites ${SITES:-wikipedia,wikidata,javbus}"
           if [ "${SKIP_L1:-false}" = "true" ]; then args="$args --skip-l1"; fi
           if [ "${DRY_RUN:-false}" = "true" ]; then args="$args --dry-run"; fi
           echo "run: python -m scraper.cli $args"

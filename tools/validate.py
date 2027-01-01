@@ -31,7 +31,7 @@ MAP_FIELDS = ("provider_ids", "source_urls", "field_sources")
 KNOWN_FIELDS = {"key", *STR_FIELDS, *LIST_FIELDS, *MAP_FIELDS, *INT_FIELDS}
 
 #: 字段名 → 允许出现在 field_sources 里的站点名
-SOURCES = {"gfriends", "minnano", "javdb", "wikipedia", "theporndb", "avbase"}
+SOURCES = {"gfriends", "minnano", "javdb", "javdatabase", "avbase", "javbus", "wikidata", "wikipedia", "theporndb"}
 
 
 def _err(errors: list[str], key: str, message: str) -> None:

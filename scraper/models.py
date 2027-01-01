@@ -11,12 +11,12 @@ import unicodedata
 from datetime import UTC, datetime
 from typing import Any
 
-#: 数值/档案字段: 从高到低
-PROFILE_PRIORITY = ("minnano", "javdb", "wikipedia", "theporndb", "avbase")
+#: 数值/档案字段: 从高到低。日文专业库在三围上更可信,wikidata/wikipedia 排在后面。
+PROFILE_PRIORITY = ("minnano", "javdb", "javdatabase", "avbase", "javbus", "wikidata", "wikipedia", "theporndb")
 #: 简介类字段
-OVERVIEW_PRIORITY = ("wikipedia", "theporndb", "javdb", "avbase")
+OVERVIEW_PRIORITY = ("wikipedia", "theporndb", "javdb", "avbase", "wikidata", "javdatabase")
 #: 头像
-IMAGE_PRIORITY = ("gfriends", "theporndb", "javdb", "avbase")
+IMAGE_PRIORITY = ("gfriends", "javdb", "theporndb", "avbase", "javbus", "wikidata")
 
 PROFILE_FIELDS = ("birthday", "birthplace", "height", "bust", "waist", "hip", "cup")
 OVERVIEW_FIELDS = ("overview", "tagline")
