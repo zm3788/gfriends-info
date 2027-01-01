@@ -17,6 +17,8 @@ function Log($text) {
 $batch = 0
 $processed = 0
 $rejected = 0
+$doneFlag = "C:\Users\Administrator\AppData\Local\Temp\minnano-loop-done.flag"
+if (Test-Path -LiteralPath $doneFlag) { Remove-Item -LiteralPath $doneFlag -Force }
 Log "=== 开始批量补档案 (每批 100 个假名名) ==="
 
 while ($true) {
@@ -33,6 +35,7 @@ while ($true) {
 
     if ($names -eq 0) {
         Log "没有到期的假名名了,循环结束"
+        New-Item -ItemType File -Path $doneFlag -Force | Out-Null
         break
     }
     $processed += $names
