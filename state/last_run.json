@@ -1,10 +1,54 @@
 {
-  "at": "2027-01-01T04:50:45Z",
+  "at": "2027-01-01T04:52:01Z",
   "command": "probe",
   "stage": "probe",
   "sample": "三上悠亜",
-  "candidates": 1,
+  "candidates": 4,
   "results": [
+    {
+      "site": "javdatabase",
+      "stage": "home",
+      "url": "https://www.javdatabase.com/",
+      "ok": true,
+      "bytes": 19823,
+      "title": null,
+      "paths": [],
+      "looks_blocked": false,
+      "seconds": 0.7
+    },
+    {
+      "site": "javdatabase",
+      "stage": "search",
+      "url": "https://www.javdatabase.com/?s=%E4%B8%89%E4%B8%8A%E6%82%A0%E4%BA%9C",
+      "ok": true,
+      "bytes": 12490,
+      "name_present": false,
+      "paths": [],
+      "detail_links": 0,
+      "seconds": 0.4
+    },
+    {
+      "site": "avbase",
+      "stage": "home",
+      "url": "https://avbase.net/",
+      "ok": true,
+      "bytes": 41631,
+      "title": null,
+      "paths": [],
+      "looks_blocked": false,
+      "seconds": 1.1
+    },
+    {
+      "site": "avbase",
+      "stage": "search",
+      "url": "https://avbase.net/search?q=%E4%B8%89%E4%B8%8A%E6%82%A0%E4%BA%9C",
+      "ok": true,
+      "bytes": 6336,
+      "name_present": false,
+      "paths": [],
+      "detail_links": 0,
+      "seconds": 0.0
+    },
     {
       "site": "javbus",
       "stage": "home",
@@ -56,7 +100,30 @@
         "/genre/hd",
         "/genre/sub"
       ],
+      "detail_links": 0,
       "seconds": 0.1
+    },
+    {
+      "site": "av-wiki",
+      "stage": "home",
+      "url": "https://av-wiki.net/",
+      "ok": true,
+      "bytes": 28500,
+      "title": null,
+      "paths": [],
+      "looks_blocked": false,
+      "seconds": 0.8
+    },
+    {
+      "site": "av-wiki",
+      "stage": "search",
+      "url": "https://av-wiki.net/?s=%E4%B8%89%E4%B8%8A%E6%82%A0%E4%BA%9C",
+      "ok": true,
+      "bytes": 17744,
+      "name_present": false,
+      "paths": [],
+      "detail_links": 0,
+      "seconds": 4.1
     }
   ]
 }
