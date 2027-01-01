@@ -48,12 +48,14 @@
 
 ### 3.1 静态数据服务
 
-Git 仓库本身就是数据源：
+Git 仓库本身就是数据源（公开仓，2027-01-01 起可直连）：
 
 ```text
-https://raw.githubusercontent.com/zm3788/gfriends-info/main/data/Actors/index.json
 https://cdn.jsdelivr.net/gh/zm3788/gfriends-info@main/data/Actors/index.json
+https://raw.githubusercontent.com/zm3788/gfriends-info/main/data/Actors/index.json
 ```
+
+分片地址把 `index.json` 换成 `shard-XX.json` 即可；两者都无需 token，jsDelivr 带 CDN 缓存，raw 作备用。
 
 客户端流程：
 
@@ -558,4 +560,17 @@ GET /v1/avatars/{key}
 
 1. 先按"任意尾数都剥"实现，结果 `演员0000`/`演员0010` 这种编号被剥成同一个 key，`pack()` 直接报重复 key —— 说明这条规则对真名同样有破坏性，遂收紧为"必须带分隔符"。
 2. 首版数据用旧规则生成过一遍，重跑时 `merge()` 把旧名（`葵-1`）当新别名并进新记录，`validate` 报"aliases 不应包含 name 本身"。修法：`merge()` 允许"新名与 key 一致"时接管展示名、旧名退进别名，然后重建数据。
+
+**仓库与线上校验（2027-01-01）**：仓库 `zm3788/gfriends-info` 为**公开**仓，`main` 首次推送 `23d3ba0`，78 个文件、约 19.5 MB。
+
+`tools/verify_published.py` 按客户端方式走 HTTP 复核通过：
+
+```text
+index: 6339B schema=1 shards=48 total=32555
+48 片全部校验通过: total=32555 keys=32555 raw 备用地址=200
+```
+
+即线上 48 片的 `bytes`/`sha256`/`count` 与 `index.json` 完全一致、`key` 无重复、桶归属正确 —— 也顺带证明 `.gitattributes` 的 `eol=lf` 生效（换成 CRLF 会立刻 sha256 不符）。
+
+公开仓还有个附带好处：Actions 对公开仓库的标准 runner **不计分钟数**，这个仓库 6 小时一轮的抓取不会再挤占账号额度。
 

@@ -120,3 +120,18 @@ function fnv1a32(text) {
 ## 8. 与 `data/seed/` 的关系
 
 `data/seed/priority.txt` 只是**抓取队列**（先补哪些人的档案），不参与发布；发布数据只由 `data/Actors/` 表达。
+
+## 9. 取数地址
+
+仓库公开，无需 token：
+
+```text
+# CDN（推荐，带边缘缓存）
+https://cdn.jsdelivr.net/gh/zm3788/gfriends-info@main/data/Actors/index.json
+https://cdn.jsdelivr.net/gh/zm3788/gfriends-info@main/data/Actors/shard-XX.json
+
+# 备用
+https://raw.githubusercontent.com/zm3788/gfriends-info/main/data/Actors/index.json
+```
+
+同一轮里不要混用两个源：CDN 有缓存延迟，可能出现 `index.json` 已是新版、某片还是旧版，校验会失败 —— 这属于正常现象，重试或换源即可，**不要**因此认为数据损坏。
