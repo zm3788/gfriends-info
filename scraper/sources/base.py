@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import time
 from dataclasses import dataclass, field
 from typing import Any
@@ -67,14 +68,31 @@ class RateLimiter:
         self._last = time.monotonic()
 
 
-def make_client(timeout: float = 20.0, headers: dict[str, str] | None = None) -> httpx.AsyncClient:
+def proxy_url() -> str | None:
+    """出口代理: ``PROXY_URL`` 优先,退回标准 ``HTTPS_PROXY``。"""
+    for key in ("PROXY_URL", "HTTPS_PROXY", "ALL_PROXY"):
+        value = os.environ.get(key)
+        if value and value.strip():
+            return value.strip()
+    return None
+
+
+def make_client(
+    timeout: float = 20.0,
+    headers: dict[str, str] | None = None,
+    proxy: str | None = None,
+) -> httpx.AsyncClient:
     merged = dict(BROWSER_HEADERS)
     if headers:
         merged.update(headers)
+    # 国内直连会被 SNI 掐断的站点(minnano 等)靠 PROXY_URL 走本机代理,
+    # CI 里则可以把代理地址放进 GitHub Actions secrets 当环境变量。
+    http_proxy = proxy or proxy_url()
     return httpx.AsyncClient(
         timeout=httpx.Timeout(timeout),
         follow_redirects=True,
         headers=merged,
+        proxy=http_proxy,
     )
 
 
