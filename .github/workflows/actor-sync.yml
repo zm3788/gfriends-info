@@ -1,23 +1,20 @@
 name: Actor sync
 
-# 每 6 小时同步一次: 刷新 gfriends 索引(L1),再按名单补一批档案(L2)。
-# 默认档案站点 wikipedia + wikidata(CI 实测可达、命中率最高)。minnano 在国内直连会被
-# 掐掉非浏览器的 TLS 指纹,CI 里则按数据中心 IP 拦,所以它只在本地跑:加 --sites minnano
-# 并配 --kana-only(该站按假名检索,中文译名查不到)。javdb 能连上但解析出 0 条(Cloudflare
-# 验证页),javbus 搜索一律 404,两者留在代码里待复核。
+# 默认不自动运行: 只有手动 workflow_dispatch 才会跑。
+# 2027-01-01 起改成本地补档案(每 100 个名字一批、批完 push),定时与 push 触发都已停用,
+# 避免远端机器人和本地同时写 data/ 抢提交、也避免每 6 小时白跑一轮命中率低的站点。
+# 需要恢复自动跑时,把下面这段注释掉的 schedule / push 放回 on: 里即可。
 on:
-  schedule:
-    - cron: "0 */6 * * *"
-  # 代码改动时跑一次小批量,用来验证适配器/分片写入是否还正常。
-  # 只盯代码路径: 自动提交只碰 data/ 和 state/,不会触发自己。
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/actor-sync.yml"
-      - "scraper/**"
-      - "tools/**"
-      - "tests/**"
-      - "pyproject.toml"
+  # schedule:
+  #   - cron: "0 */6 * * *"
+  # push:
+  #   branches: [main]
+  #   paths:
+  #     - ".github/workflows/actor-sync.yml"
+  #     - "scraper/**"
+  #     - "tools/**"
+  #     - "tests/**"
+  #     - "pyproject.toml"
   workflow_dispatch:
     inputs:
       limit:
