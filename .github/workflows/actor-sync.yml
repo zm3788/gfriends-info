@@ -70,7 +70,7 @@ jobs:
       - name: Sync
         env:
           LIMIT: ${{ github.event.inputs.limit || (github.event_name == 'push' && '20' || '200') }}
-          SITES: ${{ github.event.inputs.sites || 'minnano,wikipedia' }}
+          SITES: ${{ github.event.inputs.sites || 'wikipedia,javdb' }}
           SKIP_L1: ${{ github.event.inputs.skip_l1 }}
           DRY_RUN: ${{ github.event.inputs.dry_run }}
         run: |
