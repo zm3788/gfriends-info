@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -33,6 +34,13 @@ BACKOFF_HOURS = (1, 6, 24, 168)
 SITE_FAIL_THRESHOLD = 3
 #: 站点明确回答"没找到这个人"时的重试间隔(天)
 MISS_DAYS = 7
+#: 档案字段(与 ``actors_store._stats_of`` 同口径): 任一非空即算"有档案"
+PROFILE_FIELDS = actors_store.PROFILE_FIELDS
+#: 工作池来源
+#: - ``data``(默认): 从已发布数据派生 —— 扩面池(无档案)在前,复核池(有档案)在后
+#: - ``seed``: 老的固定名单(``priority.txt`` + ``extra.txt``),只在冷启动或手工指定时用
+POOL_DATA = "data"
+POOL_SEED = "seed"
 
 
 def _now() -> datetime:
@@ -170,7 +178,10 @@ def has_kana(name: str) -> bool:
 
 
 def load_names(limit: int | None = None) -> list[str]:
-    """优先名单: ``priority.txt`` 在前,``extra.txt`` 追加;去重保序。"""
+    """种子名单: ``priority.txt`` 在前,``extra.txt`` 追加;去重保序。
+
+    注意它只是**建库初期的种子**,不再是常规工作池 —— 见 :func:`work_pool`。
+    """
     names: list[str] = []
     seen: set[str] = set()
     for path in (PRIORITY_FILE, EXTRA_FILE):
@@ -185,13 +196,71 @@ def load_names(limit: int | None = None) -> list[str]:
     return names[:limit] if limit else names
 
 
-def due_names(state: "State", limit: int | None = None, names: list[str] | None = None) -> list[str]:
+def has_profile(item: dict[str, Any]) -> bool:
+    """与 ``actors_store._stats_of`` 同口径: 任一档案字段非空即算有档案。"""
+    return any(item.get(field) not in (None, "", 0) for field in PROFILE_FIELDS)
+
+
+#: AllMovies 把多个演员塞进一个字段时留下的痕迹: ``A(B、C)`` / ``A|B`` / ``A/B``。
+#: 这种串不是单个演员,拿去搜站一定查无此人,所以排在扩面池最后再跑。
+COMPOSITE_PATTERN = re.compile(r"[()（）/|、]")
+
+
+def _is_composite(name: str) -> bool:
+    return bool(COMPOSITE_PATTERN.search(name))
+
+
+def derived_pools() -> tuple[list[str], list[str]]:
+    """从已发布数据派生 ``(扩面池, 复核池)``。
+
+    - 扩面池: 数据里还没有任何档案字段的 key —— 补覆盖率,池子会随着数据补齐而缩小;
+    - 复核池: 已有档案的 key —— 定期回看源站字段有没有变化。
+
+    排序: 单人名在前、``A(B、C)`` 这种多人合串在后,同组内按 key 字典序 —— 保证同一份
+    数据每次跑出来的顺序一致(批次之间可以断点续跑),同时先跑命中率高的那批。
+    """
+    expand: list[str] = []
+    refresh: list[str] = []
+    for key, item in existing_records().items():
+        name = item.get("name") or key
+        (refresh if has_profile(item) else expand).append(name)
+    expand.sort(key=lambda name: (_is_composite(name), name))
+    refresh.sort()
+    return expand, refresh
+
+
+def work_pool(pool_source: str = POOL_DATA) -> list[str]:
+    """本轮候选名字。
+
+    ``priority.txt`` 的定位是「把基础库快速铺开」的一次性种子。种子抓完之后它就没有
+    利用价值了 —— 工作池必须改成从**已发布数据自身**派生,否则会出现两个问题:
+
+    1. 名单榨干后 ``due=0``,循环只会空转,永远不会去看名单之外的人;
+    2. 数据里还有上万条无档案的 key 从来没排上过队(priority 只有 3,391 个名字,
+       而数据里有 3 万多条记录)。
+
+    只有在数据完全为空(冷启动)或显式指定 ``seed`` 时,才退回种子名单。
+    """
+    if pool_source == POOL_SEED:
+        return load_names()
+    expand, refresh = derived_pools()
+    if not expand and not refresh:
+        return load_names()
+    return expand + refresh
+
+
+def due_names(
+    state: "State",
+    limit: int | None = None,
+    names: list[str] | None = None,
+    pool_source: str = POOL_DATA,
+) -> list[str]:
     """挑出本轮要处理的名字。
 
     必须**先筛到期、再截数量**。反过来(先截前 N 个再筛)会让固定的前 N 个人反复被处理,
     其余几千个名字永远轮不到 —— 早期版本的 ``--limit 20`` 就是这个毛病。
     """
-    pool = load_names() if names is None else names
+    pool = work_pool(pool_source) if names is None else names
     picked = [name for name in pool if state.due(name)]
     return picked[:limit] if limit else picked
 

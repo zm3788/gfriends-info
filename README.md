@@ -104,8 +104,8 @@ gfriends-info/
 │  │  ├─ shard-00.json ... shard-47.json
 │  │  └─ README.md               # 数据格式规范（给其他 agent / 客户端看）
 │  ├─ seed/
-│  │  ├─ priority.txt            # 优先补档案的演员名（3,391 个）
-│  │  ├─ extra.txt               # 手动补充的演员名
+│  │  ├─ priority.txt            # 建库初期的种子名单（3,391 个，已抓完，不再是工作池）
+│  │  ├─ extra.txt               # 手动补充的演员名（--pool seed 时才生效）
 │  │  └─ README.md               # 名单生成口径
 │  └─ search/
 │     └─ alias-00.json ...       # 别名/前缀索引（API 阶段，尚未生成）
@@ -117,7 +117,7 @@ gfriends-info/
 ├─ scraper/
 │  ├─ sources/                   # 各站点适配器 + browser.py（浏览器指纹会话）+ generic.py（通用标签抽取器）
 │  ├─ probe.py                   # 站点可达性探针（probe 子命令）
-│  ├─ aggregate.py               # 多来源合并、到期判定、站点熔断
+│  ├─ aggregate.py               # 多来源合并、工作池派生（扩面+复核）、到期判定、站点熔断
 │  ├─ models.py                  # 数据模型与字段优先级
 │  └─ cli.py                     # 抓取入口（l1 / l2 / sync / check / stats / probe）
 ├─ tools/
@@ -270,28 +270,27 @@ L2 是增值服务，按优先级逐步补，不追求一次抓完全部候选�
 
 数据源：`https://github.com/gfriends/gfriends/blob/master/Filetree.json`。
 
-### 6.3 档案补全名单
+### 6.3 工作池：从数据派生，种子名单只用于冷启动
 
-第一版不做全部候选演员的档案，先抓重点。
+**`priority.txt` 的定位是一次性种子，不是常驻工作池。** 它的作用只是把基础库快速铺开：从 AllMovies 12 个分片的演员字段生成 3,391 个名字，先抓这一批，让发布数据在几小时内从 0 变成几万条、其中有档案的从 0 变到一千多。
 
-首批名单已经生成：`data/seed/priority.txt`
+它已经完成了这个任务（3,391 个名字里 2,012 个含假名，全部抓过一遍）。**不再拿它当抓取队列**，原因是它只有 3,391 个名字、而数据里有 3 万多条记录，名单之外的人永远轮不到；同时它的 `due=0` 会让循环空转。
 
-- 来源：AllMovies 12 个分片的演员字段
-- 源条目：17,486 条
-- 原始演员字符串：19,176 条
-- 清洗后唯一名字：3,391 个
-- 过滤噪声片段：153 条
-- 排序：出现次数降序，其次按名字排序
+当前工作池由 `scraper.aggregate.work_pool()` 从**已发布数据自身**派生，分两个池：
 
-生成脚本：`tools/seed_from_allmovies.py`；元数据：`data/seed/meta.json`；规则说明：`data/seed/README.md`。
+| 池 | 口径 | 用途 | 当前规模 |
+| --- | --- | --- | --- |
+| 扩面池 `expand` | 数据里任一档案字段都为空的 key | 补覆盖率，池子随补齐而缩小 | 31,095（其中含假名 13,628） |
+| 复核池 `refresh` | 已有档案的 key | 定期回看源站字段变化，`next_due` 30 天 | 1,607 |
 
-后续补充：
+排池规则：扩面池在前、复核池在后；扩面池内部按「单人名 → `A(B、C)` 多人合串」分组，同组按 key 字典序，保证同一份数据顺序稳定、批次可断点续跑，并让命中率高的一批先跑。
 
-1. `data/seed/extra.txt`：手动补充的演员。
-2. API 阶段可以增加“请求队列”，由外部提交需要补全的名字。
-3. 可选：按 gfriends 图片数量、名字完整度排序，优先抓资料较全的演员。
+- 数据完全为空（冷启动）时自动退回种子名单；
+- 需要复刻早期行为时用 `--pool seed` 显式指定老名单；
+- 名单的生成口径、清洗规则见 `data/seed/README.md`，生成脚本 `tools/seed_from_allmovies.py`，元数据 `data/seed/meta.json`。
 
-这样第一版能在较短时间内产出可用数据，而不是等几个月才看到结果。
+实测口径（2027-01-01）：扩面池随机抽 30 个干净假名名字，minnano 命中 17 个（57%），单条约 1.8 秒；多人合串（337 个）基本必然查无此人，所以排在最后。
+
 
 ### 6.4 站点适配器
 
@@ -351,7 +350,7 @@ L2 是增值服务，按优先级逐步补，不追求一次抓完全部候选�
 2. 安装依赖（`httpx`、`pytest`、`curl-cffi`）。
 3. 跑单测（`uv run pytest -q`，30 项）。
 4. 同步 gfriends Filetree，更新 L1 索引。
-5. 按优先级选一批演员，抓 L2 档案（`--kana-only` 可把名单收窄到假名名，给 minnano 用）。
+5. 从工作池派生一批演员（默认 `--pool data`：扩面池无档案的 key 优先），抓 L2 档案（`--kana-only` 可把池子收窄到假名名，给 minnano 用）。
 6. 合并新旧记录，保持字段来源优先级。
 7. `tools/actors_store.py pack` 写分片。
 8. `tools/validate.py` 校验。
@@ -565,11 +564,12 @@ GET /v1/avatars/{key}
 2. 仓库名 `zm3788/gfriends-info`，且为**公开仓**（数据公开、secrets 只放 Actions）。
 3. 默认档案站点为 `wikipedia, wikidata`；`minnano` 走本地补；其余站点保留代码、不默认启用。
 4. 数据形态 `schema 1` + `fnv1a32-mod` + 48 片，客户端按 `index.json` 读 `shard_count`，不写死 48。
+5. **`priority.txt` 只是建库初期的一次性种子，不是常驻抓取队列**（2027-01-01 拍板）。抓完即退休，工作池改为从已发布数据派生（§6.3）。
 
 ### 待拍板
 
-1. L2 首批名单仍按 AllMovies 生成的 3,391 个名字排；是否再按 gfriends 图片数量/名字完整度调整顺序。
-2. 覆盖率继续往上走的路子：本地每晚跑 minnano（受限于假名名约 1.5 万条），还是接付费/自建数据源。
+1. 扩面池 1.3 万个假名名字的抓取节奏：一口气本地跑完（约 8 小时），还是分几晚跑。
+2. 覆盖率继续往上走的路子：本地 nightly 跑 minnano（数据侧还有 1.3 万假名可抓），还是接付费/自建数据源。
 3. 二期 API 开工时机：等 `with_profile` 到某个阈值（如 50%）再动，还是并行做。
 
 ## 13. 数据服务契约
@@ -636,16 +636,17 @@ index: 6339B schema=1 shards=48 total=32555
 
 公开仓还有个附带好处：Actions 对公开仓库的标准 runner **不计分钟数**，这个仓库 6 小时一轮的抓取不会再挤占账号额度。
 
-### 14.1 首版之后的状态（2027-01-01 14:30 CST，当前口径）
+### 14.1 首版之后的状态（2027-01-01 17:00 CST，当前口径）
 
 上表与下面的校验输出是**首版**（19.2 MiB / 32,555 条 / 15 个用例）的记录，保留作历史。当前实际状态：
 
 | 项 | 当前值 |
 |---|---|
-| 记录数 / 分片 | 32,579 / 48 |
-| raw 总计 | 20,617,993 B ≈ 19.7 MiB（单片 381–471 KiB，gzip 合计 ≈ 1.72 MiB） |
-| `stats` | `with_profile=510`、`with_avatar=32,555`、`with_alias=432` |
-| 单测 | 30 项（`tests/` 5 个文件：actors_store / generic / new_sources / sync_behavior） |
+| 记录数 / 分片 | 32,702 / 48 |
+| raw 总计 | 20,996,927 B ≈ 20.0 MiB |
+| `stats` | `with_profile=1,611`、`with_avatar=32,555`、`with_alias=1,259` |
+| 工作池 | 扩面池 31,095（含假名 13,628，其中 337 个是多人合串排在最后）、复核池 1,607 |
+| 单测 | 38 项（`tests/` 6 个文件：actors_store / generic / new_sources / sync_behavior / minnano / work_pool） |
 
 `tools/verify_published.py` 按客户端方式走 HTTP 复核的最新输出：
 
@@ -660,4 +661,6 @@ jsDelivr 参考: updated_at=2027-01-01T03:40:10Z(分支缓存会滞后,只可用
 即线上 48 片的 `bytes`/`sha256`/`count` 与 `index.json` 完全一致、`key` 无重复；jsDelivr `@main` 仍停在 `03:40` 的旧版本，印证了 §3.1 的结论。
 
 自动补档案的节奏：CI 每 6 小时跑 `wikipedia,wikidata`（每轮 400 个名字）；`minnano` 由本地手动跑（§6.4），跑完直接 commit —— 它拿到的生日/三围在字段优先级里高于 wikipedia，后续 CI 不会覆盖掉。
+
+工作池现在从数据派生（§6.3），所以 CI 与本地跑的都是同一批「数据里还没档案的人」，不会再只围着 3,391 个种子名字转。
 

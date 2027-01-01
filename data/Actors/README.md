@@ -122,10 +122,14 @@ function fnv1a32(text) {
 
 ## 8. 与 `data/seed/` 的关系
 
-`data/seed/priority.txt` 只是**抓取队列**（先补哪些人的档案），不参与发布；发布数据只由 `data/Actors/` 表达。
+`data/seed/` 里的名单只是**建库初期的种子**，不参与发布；发布数据只由 `data/Actors/` 表达。
+
+抓取队列现在由 `data/Actors/` 自己派生（`scraper/aggregate.py` 的 `work_pool()`）：
+扩面池 = 本目录里任一档案字段都为空的 key，复核池 = 已有档案的 key（`next_due` 30 天）。
+所以**想看还差多少人、下一轮会抓谁，看这里就够了**，不用去翻 seed 名单。
 
 数据是谁写的：GitHub Actions 每 6 小时跑一轮 `wikipedia,wikidata` 并提交；`minnano` 只能在本机跑
-（`python -m scraper.cli l2 --sites minnano --kana-only --limit N`），跑完同样落到这里再提交。
+（`python -m scraper.cli l2 --sites minnano --kana-only --limit N`，默认 `--pool data`），跑完同样落到这里再提交。
 两条路都经 `tools/actors_store.pack()` 写盘，所以格式完全一致。
 
 ## 9. 取数地址

@@ -36,6 +36,12 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="只处理名字里有日文假名的记录(给 minnano 这类日文站用,中文译名查不到)",
     )
+    parser.add_argument(
+        "--pool",
+        choices=(aggregate.POOL_DATA, aggregate.POOL_SEED),
+        default=aggregate.POOL_DATA,
+        help="工作池来源: data=从已发布数据派生(默认,扩面池+复核池), seed=老的 priority.txt 名单",
+    )
     parser.add_argument("--dry-run", action="store_true", help="只打印将要做什么,不写盘")
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
@@ -80,13 +86,18 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.dry_run:
-        names = aggregate.load_names(args.limit or None)
+        expand, refresh = aggregate.derived_pools()
+        pool = aggregate.work_pool(args.pool)
+        names = pool[: args.limit] if args.limit else pool
         _print(
             {
                 "dry_run": True,
                 "command": args.command,
                 "sites": sites,
-                "priority_names": len(aggregate.load_names()),
+                "pool_source": args.pool,
+                "pool_expand": len(expand),
+                "pool_refresh": len(refresh),
+                "seed_names": len(aggregate.load_names()),
                 "would_process": len(names),
                 "data_dir": str(actors_store.DATA_DIR),
             }
@@ -98,14 +109,26 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command in ("l2", "sync"):
         state = aggregate.State()
+        expand, refresh = aggregate.derived_pools()
         if args.kana_only:
             # minnano 这类日文站按假名检索,中文译名查不到;先按假名筛,再截数量,
             # 否则 --limit 40 会被前 40 个中文名占满,一晚上白跑。
-            names = [name for name in aggregate.due_names(state) if aggregate.has_kana(name)]
+            names = [
+                name
+                for name in aggregate.due_names(state, pool_source=args.pool)
+                if aggregate.has_kana(name)
+            ]
             names = names[: args.limit] if args.limit else names
         else:
-            names = aggregate.due_names(state, args.limit or None)
-        payload: dict = {"command": args.command, "sites": sites, "due_names": len(names)}
+            names = aggregate.due_names(state, args.limit or None, pool_source=args.pool)
+        payload: dict = {
+            "command": args.command,
+            "sites": sites,
+            "pool_source": args.pool,
+            "pool_expand": len(expand),
+            "pool_refresh": len(refresh),
+            "due_names": len(names),
+        }
         if not names:
             print("没有到期的名字,跳过 L2")
         else:
