@@ -1,5 +1,144 @@
 {
   "version": 1,
   "updated_at": null,
-  "actors": {}
+  "actors": {
+    "篠田ゆう": {
+      "last_attempt": "2027-01-01T04:25:36Z",
+      "last_ok": "2027-01-01T04:25:36Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T04:25:36Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "新井リマ": {
+      "last_attempt": "2027-01-01T04:25:38Z",
+      "last_ok": "2027-01-01T04:25:38Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T04:25:38Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "JULIA": {
+      "last_attempt": "2027-01-01T04:25:40Z",
+      "last_ok": "2027-01-01T04:25:40Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T04:25:40Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "明里つむぎ": {
+      "last_attempt": "2027-01-01T04:25:41Z",
+      "last_ok": "2027-01-01T04:25:41Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T04:25:41Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "波多野結衣": {
+      "last_attempt": "2027-01-01T04:25:42Z",
+      "last_ok": "2027-01-01T04:25:42Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T04:25:42Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "佐々木あき": {
+      "last_attempt": "2027-01-01T04:25:44Z",
+      "last_ok": "2027-01-01T04:25:44Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T04:25:44Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "森日向子": {
+      "last_attempt": "2027-01-01T04:25:45Z",
+      "last_ok": "2027-01-01T04:25:45Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T04:25:45Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "新ありな": {
+      "last_attempt": "2027-01-01T04:25:47Z",
+      "last_ok": "2027-01-01T04:25:47Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T04:25:47Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "桃乃木かな": {
+      "last_attempt": "2027-01-01T04:25:48Z",
+      "last_ok": "2027-01-01T04:25:48Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T04:25:48Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "吉沢明歩": {
+      "last_attempt": "2027-01-01T04:25:49Z",
+      "last_ok": "2027-01-01T04:25:49Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T04:25:49Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "森沢かな": {
+      "last_attempt": "2027-01-01T04:25:51Z",
+      "last_ok": "2027-01-01T04:25:51Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T04:25:51Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "松本いちか": {
+      "last_attempt": "2027-01-01T04:25:53Z",
+      "last_ok": "2027-01-01T04:25:53Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T04:25:53Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "三上悠亞": {
+      "last_attempt": "2027-01-01T04:25:55Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T04:25:55Z"
+    },
+    "白峰ミウ": {
+      "last_attempt": "2027-01-01T04:25:57Z",
+      "last_ok": "2027-01-01T04:25:57Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T04:25:57Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "桜空もも": {
+      "last_attempt": "2027-01-01T04:25:59Z",
+      "last_ok": "2027-01-01T04:25:59Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T04:25:59Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "小野夕子": {
+      "last_attempt": "2027-01-01T04:26:00Z",
+      "last_ok": "2027-01-01T04:26:00Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T04:26:00Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "葵つかさ": {
+      "last_attempt": "2027-01-01T04:26:01Z",
+      "last_ok": "2027-01-01T04:26:01Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T04:26:01Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "涼森れむ": {
+      "last_attempt": "2027-01-01T04:26:03Z",
+      "last_ok": "2027-01-01T04:26:03Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T04:26:03Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "彩月七緒": {
+      "last_attempt": "2027-01-01T04:26:04Z",
+      "last_ok": "2027-01-01T04:26:04Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T04:26:04Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "佐山愛": {
+      "last_attempt": "2027-01-01T04:26:05Z",
+      "last_ok": "2027-01-01T04:26:05Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T04:26:05Z",
+      "fields_hash": "44136fa355b3678a"
+    }
+  }
 }

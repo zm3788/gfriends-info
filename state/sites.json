@@ -1,4 +1,16 @@
 {
   "version": 1,
-  "sites": {}
+  "sites": {
+    "minnano": {
+      "fail_streak": 3,
+      "last_error": "https://www.minnano-av.com/search_result.php?search_scope=actress&search_word=JULIA 状态 403",
+      "last_failure": "2027-01-01T04:25:40Z",
+      "skip_until": "2027-01-01T05:25:40Z"
+    },
+    "wikipedia": {
+      "fail_streak": 0,
+      "skip_until": null,
+      "last_ok": "2027-01-01T04:26:05Z"
+    }
+  }
 }
