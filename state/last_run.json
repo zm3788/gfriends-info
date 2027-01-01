@@ -1,329 +1,77 @@
 {
-  "at": "2027-01-01T04:55:31Z",
-  "command": "probe",
-  "stage": "probe",
-  "sample": "三上悠亜",
-  "candidates": 7,
-  "results": [
-    {
-      "site": "javdatabase",
-      "stage": "home",
-      "url": "https://www.javdatabase.com/",
-      "ok": true,
-      "bytes": 134553,
-      "title": "JAV Database - The Japanese Adult Video Database",
-      "paths": [
-        "/",
-        "/page/2/",
-        "/wp-content/themes/bootscore/assets/fontawesome/css/all.min.css",
-        "/wp-content/uploads/fbrfg/apple-touch-icon.png",
-        "/wp-content/uploads/fbrfg/favicon-32x32.png",
-        "/wp-content/uploads/fbrfg/favicon-16x16.png",
-        "/wp-content/uploads/fbrfg/site.webmanifest",
-        "/wp-content/uploads/fbrfg/safari-pinned-tab.svg",
-        "/wp-content/uploads/fbrfg/favicon.ico",
-        "/movies/",
-        "/uncensored/",
-        "/most-popular-jav-movies/",
-        "/jav-series-search/",
-        "/top-jav-studios/",
-        "/gif/"
-      ],
-      "looks_blocked": false,
-      "seconds": 0.3
+  "at": "2027-01-01T04:58:56Z",
+  "command": "sync",
+  "sites": [
+    "wikipedia",
+    "wikidata",
+    "javbus"
+  ],
+  "due_names": 30,
+  "l2": {
+    "names": 30,
+    "filled": 3,
+    "updated": 27,
+    "miss": 0,
+    "skipped": 0,
+    "site_outage": 0,
+    "site_failures": 3,
+    "sites_detail": {
+      "wikipedia": {
+        "record": 29,
+        "none": 1,
+        "error": 0,
+        "breaker": 0
+      },
+      "wikidata": {
+        "record": 28,
+        "none": 2,
+        "error": 0,
+        "breaker": 0
+      },
+      "javbus": {
+        "record": 0,
+        "none": 27,
+        "error": 3,
+        "breaker": 0
+      }
     },
-    {
-      "site": "javdatabase",
-      "stage": "wp-json",
-      "url": "https://www.javdatabase.com/wp-json/wp/v2/search?search=%E4%B8%89%E4%B8%8A%E6%82%A0%E4%BA%9C&per_page=5&subtype=any",
-      "ok": false,
-      "error": "https://www.javdatabase.com/wp-json/wp/v2/search?search=%E4%B8%89%E4%B8%8A%E6%82%A0%E4%BA%9C&per_page=5&subtype=any 状态 401",
-      "seconds": 0.3
+    "stage": "l2",
+    "total": 32559,
+    "seconds": 80.6
+  },
+  "errors": [
+    "野島誠/javbus: https://www.javbus.com/searchstar/%E9%87%8E%E5%B3%B6%E8%AA%A0 状态 404",
+    "黒田悠斗/javbus: https://www.javbus.com/searchstar/%E9%BB%92%E7%94%B0%E6%82%A0%E6%96%97 状态 404",
+    "TECH/javbus: https://www.javbus.com/searchstar/TECH 状态 404"
+  ],
+  "site_health": {
+    "minnano": {
+      "fail_streak": 3,
+      "last_error": "https://www.minnano-av.com/search_result.php?search_scope=actress&search_word=JULIA 状态 403",
+      "last_failure": "2027-01-01T04:25:40Z",
+      "skip_until": "2027-01-01T05:25:40Z"
     },
-    {
-      "site": "javdatabase",
-      "stage": "search",
-      "url": "https://www.javdatabase.com/?s=%E4%B8%89%E4%B8%8A%E6%82%A0%E4%BA%9C",
-      "ok": true,
-      "bytes": 59846,
-      "name_present": true,
-      "paths": [
-        "/wp-content/themes/bootscore/assets/fontawesome/css/all.min.css",
-        "/wp-content/uploads/fbrfg/apple-touch-icon.png",
-        "/wp-content/uploads/fbrfg/favicon-32x32.png",
-        "/wp-content/uploads/fbrfg/favicon-16x16.png",
-        "/wp-content/uploads/fbrfg/site.webmanifest",
-        "/wp-content/uploads/fbrfg/safari-pinned-tab.svg",
-        "/wp-content/uploads/fbrfg/favicon.ico",
-        "/",
-        "/movies/",
-        "/uncensored/",
-        "/most-popular-jav-movies/",
-        "/jav-series-search/",
-        "/top-jav-studios/",
-        "/gif/",
-        "/pinktok/"
-      ],
-      "detail_links": 20,
-      "detail_url": "https://www.javdatabase.com/idols/?_sort_=most_favorited",
-      "detail_bytes": 102876,
-      "fields": {},
-      "aliases": [],
-      "seconds": 0.5
+    "wikipedia": {
+      "fail_streak": 0,
+      "skip_until": null,
+      "last_ok": "2027-01-01T04:58:54Z"
     },
-    {
-      "site": "avdbs",
-      "stage": "home",
-      "url": "https://www.avdbs.com/",
-      "ok": true,
-      "bytes": 69303,
-      "title": "일본 배우, 품번 검색 | AVDBS",
-      "paths": [
-        "/w2017/img/favicon.ico",
-        "/",
-        "/inc/css/index_sub.css",
-        "javascript:;",
-        "/board/1040690",
-        "/menu/actor_ranking.php",
-        "/mention/actor",
-        "/rank/actor/new",
-        "/rank/actor/lady",
-        "/menu/actor_list.php",
-        "/actor/exclusive",
-        "/menu/dvd_ranking.php",
-        "/mention/dvd",
-        "/rank/dvd/lady",
-        "/menu/dvd_list.php"
-      ],
-      "looks_blocked": false,
-      "seconds": 0.9
+    "javdb": {
+      "fail_streak": 0,
+      "skip_until": null,
+      "last_ok": "2027-01-01T04:30:13Z"
     },
-    {
-      "site": "avbase",
-      "stage": "home",
-      "url": "https://avbase.net/",
-      "ok": true,
-      "bytes": 489932,
-      "title": "AV検索データベース | アダルトビデオの情報基地！",
-      "paths": [
-        "/favicon.ico",
-        "/_next/static/chunks/0gmpf5qdpgwji.css",
-        "/img/duga.png",
-        "/search",
-        "/comments",
-        "/works/date",
-        "/works/recent",
-        "/changes",
-        "/comments/works",
-        "/talents/popular",
-        "/talents/%E5%BD%A9%E6%9C%88%E4%B8%83%E7%B7%92",
-        "/talents/%E7%80%AC%E6%88%B8%E7%92%B0%E5%A5%88",
-        "/talents/%E6%8C%81%E9%87%8E%E8%93%AC",
-        "/talents/%E6%A3%AE%E6%B2%A2%E3%81%8B%E3%81%AA",
-        "/talents/%E7%BE%BD%E6%9C%88%E4%B9%83%E8%92%BC"
-      ],
-      "looks_blocked": false,
-      "seconds": 0.8
+    "wikidata": {
+      "fail_streak": 0,
+      "skip_until": null,
+      "last_ok": "2027-01-01T04:58:56Z"
     },
-    {
-      "site": "avbase",
-      "stage": "search",
-      "url": "https://avbase.net/search?q=%E4%B8%89%E4%B8%8A%E6%82%A0%E4%BA%9C",
-      "ok": true,
-      "bytes": 30240,
-      "name_present": false,
-      "paths": [
-        "/favicon.ico",
-        "/_next/static/chunks/0gmpf5qdpgwji.css",
-        "/search",
-        "/comments",
-        "/works/date",
-        "/works/recent",
-        "/changes",
-        "/comments/works",
-        "/about",
-        "/terms",
-        "/contact"
-      ],
-      "detail_links": 0,
-      "seconds": 0.3
-    },
-    {
-      "site": "javbus",
-      "stage": "home",
-      "url": "https://www.javbus.com/",
-      "ok": true,
-      "bytes": 50314,
-      "title": "JavBus - AV磁力連結分享 - 日本成人影片資料庫",
-      "paths": [
-        "/en",
-        "/ja",
-        "/ko",
-        "/",
-        "/css/bootstrap.min.css",
-        "/css/bootstrap-theme.min.css",
-        "/css/magnific-popup.css",
-        "/uncensored",
-        "/genre",
-        "/uncensored/genre",
-        "/actresses",
-        "/uncensored/actresses",
-        "/genre/hd",
-        "/genre/sub",
-        "/page/2"
-      ],
-      "looks_blocked": false,
-      "seconds": 0.1
-    },
-    {
-      "site": "javbus",
-      "stage": "search",
-      "url": "https://www.javbus.com/searchstar/%E4%B8%89%E4%B8%8A%E6%82%A0%E4%BA%9C",
-      "ok": true,
-      "bytes": 23925,
-      "name_present": true,
-      "paths": [
-        "/en/searchstar/%E4%B8%89%E4%B8%8A%E6%82%A0%E4%BA%9C",
-        "/ja/searchstar/%E4%B8%89%E4%B8%8A%E6%82%A0%E4%BA%9C",
-        "/ko/searchstar/%E4%B8%89%E4%B8%8A%E6%82%A0%E4%BA%9C",
-        "/searchstar/%E4%B8%89%E4%B8%8A%E6%82%A0%E4%BA%9C",
-        "/css/bootstrap.min.css",
-        "/css/bootstrap-theme.min.css",
-        "/css/magnific-popup.css",
-        "/",
-        "/uncensored",
-        "/genre",
-        "/uncensored/genre",
-        "/actresses",
-        "/uncensored/actresses",
-        "/genre/hd",
-        "/genre/sub"
-      ],
-      "detail_links": 0,
-      "seconds": 0.1
-    },
-    {
-      "site": "javbus",
-      "stage": "post",
-      "url": "https://www.javbus.com/searchstar",
-      "ok": false,
-      "status": 404,
-      "bytes": 20018,
-      "detail_links": 0,
-      "seconds": 0.1
-    },
-    {
-      "site": "av-wiki",
-      "stage": "home",
-      "url": "https://av-wiki.net/",
-      "ok": true,
-      "bytes": 219932,
-      "title": "AV女優の名前が知りたい！ 本館 | シロウト女優、キカタン（企画単体）AV女優名のまとめサイト &#8211; シロウト女優、キカタン（企画単体）AV女優名ま",
-      "paths": [
-        "/feed/",
-        "/comments/feed/",
-        "/wp-json/",
-        "/wp-json/wp/v2/pages/7",
-        "/",
-        "/wp-content/uploads/2021/12/cropped-av-wiki-icon-32x32.jpg",
-        "/wp-content/uploads/2021/12/cropped-av-wiki-icon-192x192.jpg",
-        "/wp-content/uploads/2021/12/cropped-av-wiki-icon-180x180.jpg",
-        "/mgs-index/",
-        "/fanza-video-index/",
-        "/fanza-shirouto-index/",
-        "/mgstage/prestige-premium/",
-        "/mgstage/documentv/",
-        "/mgstage/shiroutotv/",
-        "/mgstage/nanpatv/"
-      ],
-      "looks_blocked": false,
-      "seconds": 10.2
-    },
-    {
-      "site": "av-wiki",
-      "stage": "wp-json",
-      "url": "https://av-wiki.net/wp-json/wp/v2/search?search=%E4%B8%89%E4%B8%8A%E6%82%A0%E4%BA%9C&per_page=5&subtype=any",
-      "ok": true,
-      "bytes": 3349,
-      "hits": 5,
-      "items": [
-        {
-          "title": "完全引退 AV女優、最後の1日。三上悠亜ラストセックスに出てるAV女優名まとめ",
-          "url": "https://av-wiki.net/ssis-834/"
-        },
-        {
-          "title": "【VR】息遣いを感じる究極の距離感で…最高のハメ撮りと最後のSEX 三上悠亜ラストVRに出てるAV女優名まとめ",
-          "url": "https://av-wiki.net/sivr-272/"
-        },
-        {
-          "title": "三上悠亜、媚薬で飛ぶ 毎日こっそり媚薬漬けにした7日後のガンギマリビッチに出てるAV女優名まとめ",
-          "url": "https://av-wiki.net/ssis-795/"
-        },
-        {
-          "title": "最高の美女と交わすヨダレだらだらツバだくだく濃厚な接吻とセックス 三上悠亜に出てるAV女優名まとめ",
-          "url": "https://av-wiki.net/ipzz-077/"
-        },
-        {
-          "title": "もうすぐ引退だから…三上悠亜が彼女になって抜くの 毎日手伝ったげる アナタが好き好き主観映像で究極の恋愛オナニーサポート",
-          "url": "https://av-wiki.net/ssis-778/"
-        }
-      ],
-      "detail_bytes": 86493,
-      "fields": {},
-      "aliases": [],
-      "seconds": 3.7
-    },
-    {
-      "site": "av-wiki",
-      "stage": "search",
-      "url": "https://av-wiki.net/?s=%E4%B8%89%E4%B8%8A%E6%82%A0%E4%BA%9C",
-      "ok": true,
-      "bytes": 109479,
-      "name_present": true,
-      "paths": [
-        "/feed/",
-        "/comments/feed/",
-        "/search/%E4%B8%89%E4%B8%8A%E6%82%A0%E4%BA%9C/feed/rss2/",
-        "/wp-json/",
-        "/wp-content/uploads/2021/12/cropped-av-wiki-icon-32x32.jpg",
-        "/wp-content/uploads/2021/12/cropped-av-wiki-icon-192x192.jpg",
-        "/wp-content/uploads/2021/12/cropped-av-wiki-icon-180x180.jpg",
-        "/",
-        "/mgs-index/",
-        "/fanza-video-index/",
-        "/fanza-shirouto-index/",
-        "/av-actress/mikami-yua/",
-        "/fanza-video/s1-no1-style/ssis/",
-        "/ssis-834/",
-        "/fanza-video/s1-no1-style/s1vr/"
-      ],
-      "detail_links": 92,
-      "detail_url": "https://av-wiki.net/feed/",
-      "detail_bytes": 7659,
-      "fields": {},
-      "aliases": [],
-      "seconds": 8.4
-    },
-    {
-      "site": "jav321",
-      "stage": "home",
-      "url": "https://www.jav321.com/",
-      "ok": false,
-      "error": "https://www.jav321.com/ 状态 502",
-      "seconds": 0.2
-    },
-    {
-      "site": "dmm",
-      "stage": "home",
-      "url": "https://www.dmm.co.jp/",
-      "ok": true,
-      "bytes": 32214,
-      "title": "年齢認証 - FANZA",
-      "paths": [
-        "/age_check/images/fanza-favicon.ico"
-      ],
-      "looks_blocked": false,
-      "seconds": 1.4
+    "javbus": {
+      "fail_streak": 0,
+      "skip_until": null,
+      "last_ok": "2027-01-01T04:58:56Z",
+      "last_error": "https://www.javbus.com/searchstar/TECH 状态 404",
+      "last_failure": "2027-01-01T04:58:42Z"
     }
-  ]
+  }
 }
