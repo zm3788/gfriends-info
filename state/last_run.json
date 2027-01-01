@@ -1,71 +1,62 @@
 {
-  "at": "2027-01-01T04:49:11Z",
-  "command": "sync",
-  "sites": [
-    "wikipedia",
-    "wikidata",
-    "javbus"
-  ],
-  "due_names": 30,
-  "l2": {
-    "names": 30,
-    "filled": 0,
-    "updated": 30,
-    "miss": 0,
-    "skipped": 0,
-    "site_outage": 0,
-    "site_failures": 0,
-    "sites_detail": {
-      "wikipedia": {
-        "record": 28,
-        "none": 2,
-        "error": 0,
-        "breaker": 0
-      },
-      "wikidata": {
-        "record": 30,
-        "none": 0,
-        "error": 0,
-        "breaker": 0
-      },
-      "javbus": {
-        "record": 0,
-        "none": 30,
-        "error": 0,
-        "breaker": 0
-      }
+  "at": "2027-01-01T04:50:45Z",
+  "command": "probe",
+  "stage": "probe",
+  "sample": "三上悠亜",
+  "candidates": 1,
+  "results": [
+    {
+      "site": "javbus",
+      "stage": "home",
+      "url": "https://www.javbus.com/",
+      "ok": true,
+      "bytes": 50314,
+      "title": "JavBus - AV磁力連結分享 - 日本成人影片資料庫",
+      "paths": [
+        "/en",
+        "/ja",
+        "/ko",
+        "/",
+        "/css/bootstrap.min.css",
+        "/css/bootstrap-theme.min.css",
+        "/css/magnific-popup.css",
+        "/uncensored",
+        "/genre",
+        "/uncensored/genre",
+        "/actresses",
+        "/uncensored/actresses",
+        "/genre/hd",
+        "/genre/sub",
+        "/page/2"
+      ],
+      "looks_blocked": false,
+      "seconds": 0.2
     },
-    "stage": "l2",
-    "total": 32556,
-    "seconds": 65.4
-  },
-  "errors": [],
-  "site_health": {
-    "minnano": {
-      "fail_streak": 3,
-      "last_error": "https://www.minnano-av.com/search_result.php?search_scope=actress&search_word=JULIA 状态 403",
-      "last_failure": "2027-01-01T04:25:40Z",
-      "skip_until": "2027-01-01T05:25:40Z"
-    },
-    "wikipedia": {
-      "fail_streak": 0,
-      "skip_until": null,
-      "last_ok": "2027-01-01T04:49:09Z"
-    },
-    "javdb": {
-      "fail_streak": 0,
-      "skip_until": null,
-      "last_ok": "2027-01-01T04:30:13Z"
-    },
-    "wikidata": {
-      "fail_streak": 0,
-      "skip_until": null,
-      "last_ok": "2027-01-01T04:49:09Z"
-    },
-    "javbus": {
-      "fail_streak": 0,
-      "skip_until": null,
-      "last_ok": "2027-01-01T04:49:11Z"
+    {
+      "site": "javbus",
+      "stage": "search",
+      "url": "https://www.javbus.com/searchstar/%E4%B8%89%E4%B8%8A%E6%82%A0%E4%BA%9C",
+      "ok": true,
+      "bytes": 23925,
+      "name_present": true,
+      "paths": [
+        "/en/searchstar/%E4%B8%89%E4%B8%8A%E6%82%A0%E4%BA%9C",
+        "/ja/searchstar/%E4%B8%89%E4%B8%8A%E6%82%A0%E4%BA%9C",
+        "/ko/searchstar/%E4%B8%89%E4%B8%8A%E6%82%A0%E4%BA%9C",
+        "/searchstar/%E4%B8%89%E4%B8%8A%E6%82%A0%E4%BA%9C",
+        "/css/bootstrap.min.css",
+        "/css/bootstrap-theme.min.css",
+        "/css/magnific-popup.css",
+        "/",
+        "/uncensored",
+        "/genre",
+        "/uncensored/genre",
+        "/actresses",
+        "/uncensored/actresses",
+        "/genre/hd",
+        "/genre/sub"
+      ],
+      "seconds": 0.1
     }
-  }
+  ]
 }
