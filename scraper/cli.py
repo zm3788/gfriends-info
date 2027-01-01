@@ -27,7 +27,7 @@ def _print(value: dict) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="scraper.cli", description="gfriends-info 抓取入口")
-    parser.add_argument("command", choices=("l1", "l2", "sync", "check", "stats"))
+    parser.add_argument("command", choices=("l1", "l2", "sync", "check", "stats", "probe"))
     parser.add_argument("--limit", type=int, default=0, help="本轮最多处理多少个名字(0=不限)")
     parser.add_argument("--sites", default=",".join(DEFAULT_SITES), help=f"逗号分隔,可选 {','.join(ALL_SITES)}")
     parser.add_argument("--skip-l1", action="store_true", help="sync 时跳过索引刷新")
@@ -36,7 +36,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     sites = [site.strip() for site in args.sites.split(",") if site.strip()]
     unknown = [site for site in sites if site not in ALL_SITES]
-    if unknown:
+    if unknown and args.command != "probe":
         parser.error(f"未知站点: {unknown}")
     verbose = not args.quiet
 
@@ -46,6 +46,15 @@ def main(argv: list[str] | None = None) -> int:
         except actors_store.DataError as exc:
             print(f"校验失败: {exc}", file=sys.stderr)
             return 1
+        return 0
+
+    if args.command == "probe":
+        # 探针不进同步链路: 它只回答"这个站能不能用、页面里有没有我们要的字段"
+        from scraper import probe as probe_module
+
+        report = probe_module.main([site for site in sites if site != "wikipedia"] or None)
+        _print(report)
+        aggregate.State().last_run({"command": "probe", **report})
         return 0
 
     if args.command == "stats":

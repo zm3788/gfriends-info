@@ -46,6 +46,8 @@ concurrency:
 env:
   PYTHON_VERSION: "3.13"
   PYTHONUTF8: "1"
+  # 置非空则这一轮只跑站点探针,不做同步。排查"某站能不能用"时临时填站点名,查完清空。
+  PROBE_SITES: "wikidata,javdatabase,avbase,javbus,av-wiki,actress-dmm,javlibrary"
 
 jobs:
   sync:
@@ -68,7 +70,12 @@ jobs:
       - name: Unit tests
         run: uv run pytest -q
 
+      - name: Probe sites
+        if: env.PROBE_SITES != ''
+        run: uv run python -m scraper.cli probe --sites "$PROBE_SITES"
+
       - name: Sync
+        if: env.PROBE_SITES == ''
         env:
           LIMIT: ${{ github.event.inputs.limit || (github.event_name == 'push' && '30' || '400') }}
           SITES: ${{ github.event.inputs.sites || 'wikipedia' }}
