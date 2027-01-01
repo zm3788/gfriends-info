@@ -24,9 +24,9 @@ on:
         type: string
         default: "400"
       sites:
-        description: "档案站点,逗号分隔: wikipedia,wikidata,javbus,javdb,minnano"
+        description: "档案站点,逗号分隔: wikipedia,wikidata,javdatabase,javbus,javdb,minnano"
         type: string
-        default: "wikipedia,wikidata,javbus"
+        default: "wikipedia,wikidata,javdatabase"
       skip_l1:
         description: "跳过 gfriends 索引刷新"
         type: boolean
@@ -78,11 +78,11 @@ jobs:
         if: env.PROBE_SITES == ''
         env:
           LIMIT: ${{ github.event.inputs.limit || (github.event_name == 'push' && '30' || '400') }}
-          SITES: ${{ github.event.inputs.sites || 'wikipedia,wikidata,javbus' }}
+          SITES: ${{ github.event.inputs.sites || 'wikipedia,wikidata,javdatabase' }}
           SKIP_L1: ${{ github.event.inputs.skip_l1 }}
           DRY_RUN: ${{ github.event.inputs.dry_run }}
         run: |
-          args="sync --limit ${LIMIT:-400} --sites ${SITES:-wikipedia,wikidata,javbus}"
+          args="sync --limit ${LIMIT:-400} --sites ${SITES:-wikipedia,wikidata,javdatabase}"
           if [ "${SKIP_L1:-false}" = "true" ]; then args="$args --skip-l1"; fi
           if [ "${DRY_RUN:-false}" = "true" ]; then args="$args --dry-run"; fi
           echo "run: python -m scraper.cli $args"
