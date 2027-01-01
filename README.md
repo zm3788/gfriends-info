@@ -288,18 +288,30 @@ L2 是增值服务，按优先级逐步补，不追求一次抓完全部候选�
 - `gfriends`：头像、别名、gfriends ID
 - `minnano`：生日、身高、三围、罩杯、出生地
 - `javdb`：档案、别名、头像、JavDB ID
+- `javdatabase`：生日、身高、三围、英文/别名（罗马字 slug）
+- `javbus`：档案、生日、身高、三围
+- `wikidata`：生日、身高、多语言别名（必须是 `P31=Q5` 且名字对得上）
 - `wikipedia`：简介、生日、出生地
 - `theporndb`：档案、头像（后续）
 - `avbase`：档案（后续）
 
-第一版只开 `gfriends + wikipedia`，观察站点健康后再加。2027-01-01 在 GitHub Actions 上实测的结果（`state/last_run.json` 可查）：
+当前默认只开 `wikipedia, wikidata`（见 `scraper/cli.py` 的 `DEFAULT_SITES`），其余站点代码保留、需要时用 `--sites` 手动指定。2027-01-01 在 GitHub Actions 上实测（`state/last_run.json` 可查，`scraper/probe.py` 可复现）：
 
 | 站点 | CI 可达性 | 结论 |
 | --- | --- | --- |
-| `gfriends` | 通（jsDelivr） | 主力，32,555 条头像与别名 |
-| `wikipedia` | 通（zh + ja MediaWiki API） | 主力档案来源，20 个名字里 19 个有简介与生日，约 1.5 秒/人 |
+| `gfriends` | 通（raw / jsDelivr） | 主力，32,555 条头像与别名 |
+| `wikipedia` | 通（zh + ja MediaWiki API） | 主力档案来源，30 个名字里 27–29 个有简介与生日，约 1.5 秒/人 |
+| `wikidata` | 通（`wbsearchentities` + `wbgetentities`） | 30/30 命中，生日、身高、多语别名，秒级 |
+| `javdatabase` | 通（搜索页 20 个 `/idols/` 链接） | 能抓，但站点用罗马字 slug，中文名匹配经常失败，实测 30 个名字 0 命中；故不放进默认站点 |
 | `minnano` | 403 | 带完整浏览器头、先走首页取 cookie 也无效，按数据中心 IP 直接拦；代码保留，需要住宅网络时手动指定 |
 | `javdb` | 能连，但 0 条 | 返回 200 却是 Cloudflare 验证页或结构变化，检索不到 `/actors/` 链接；同样保留待手动复核 |
+| `javbus` | 首页能过年龄 cookie，搜索 0 条 | `/searchstar/<名字>` 一律 404（GET/POST 都试过），适配器留着待复核 |
+| `avbase` | SPA | Next.js 前端渲染，服务端拿不到 `/actress/` 链接 |
+| `av-wiki` | 通但是作品站 | `wp-json` 能搜到条目，内容都是单部作品页，不是演员档案源 |
+| `jav321` / `dmm` | 502 / 年龄验证页 | 不可用 |
+| `avdbs` | 通（韩文站） | 未做适配；若后续要接，需按韩文名检索 |
+
+除上述站点，线上没有找到其他可用且合规的公开演员档案源；再扩只能走自建缓存或购买数据。
 
 抓取要求：
 
@@ -310,6 +322,7 @@ L2 是增值服务，按优先级逐步补，不追求一次抓完全部候选�
 - 不绕过验证码；遇到验证码按站点失败处理。
 - 遵守站点 robots / ToS；只抓公开资料。
 - 单轮限时 25–30 分钟，抓不完提交已完成部分。
+- 请求头只交给 `httpx` 自己声明 `Accept-Encoding`：手写 `gzip, deflate, br` 而环境没有 brotli 解码器时，整站会被误判成空壳页面（2027-01-01 踩过，`javdatabase` 因此假性不可用）。
 
 ## 7. 自动工作流
 
@@ -322,7 +335,7 @@ L2 是增值服务，按优先级逐步补，不追求一次抓完全部候选�
 5. 合并新旧记录，保持字段来源优先级。
 6. `tools/actors_store.py pack` 写分片。
 7. `tools/validate.py` 校验。
-8. 有变化才 commit；push 冲突先 rebase，失败回远端基线重跑。
+8. 有变化才 commit；push 用 `git push origin HEAD:main`，冲突时 `git fetch origin main` 后 rebase 到该分支重试，三轮仍失败才放弃本轮。
 9. 更新 `state/heartbeat.json`。
 10. 输出任务摘要：索引数、补全数、更新数、跳过数、各站成功/失败。
 
