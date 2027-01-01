@@ -17,7 +17,7 @@ from scraper.sources.generic import extract_profile
 
 BASE = "https://www.javbus.com"
 SEARCH = BASE + "/searchstar/{q}"
-STAR = re.compile(r'href="(/star/[A-Za-z0-9_-]+)"')
+STAR = re.compile(r'href="(/star/[A-Za-z0-9_-]+)/?"')
 BLOCKED = ("age verification", "年龄验证", "年齡驗證")
 
 

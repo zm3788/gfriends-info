@@ -36,6 +36,7 @@ class Candidate:
     home: str
     search: str | None = None
     detail: str | None = None
+    cookie: str | None = None
 
 
 CANDIDATES: tuple[Candidate, ...] = (
@@ -47,14 +48,20 @@ CANDIDATES: tuple[Candidate, ...] = (
     Candidate("javdatabase", "https://www.javdatabase.com/", "https://www.javdatabase.com/?s={q}"),
     Candidate("avdbs", "https://www.avdbs.com/"),
     Candidate("avbase", "https://avbase.net/", "https://avbase.net/search?q={q}"),
-    Candidate("javbus", "https://www.javbus.com/", "https://www.javbus.com/searchstar/{q}"),
+    Candidate(
+        "javbus",
+        "https://www.javbus.com/",
+        "https://www.javbus.com/searchstar/{q}",
+        cookie="age=verified; dv=1",
+    ),
     Candidate("av-wiki", "https://av-wiki.net/", "https://av-wiki.net/?s={q}"),
     Candidate("jav321", "https://www.jav321.com/"),
     Candidate("dmm", "https://www.dmm.co.jp/"),
 )
 
 
-def _paths(html: str, home: str, limit: int = 12) -> list[str]:
+def _paths(html: str, home: str, limit: int = 15) -> list[str]:
+    """站内链接样本: 绝对地址取 path,相对地址原样保留 —— 用来发现真实的搜索/详情路径。"""
     host = urlparse(home).netloc
     seen: list[str] = []
     for match in HREF.finditer(html):
@@ -63,18 +70,23 @@ def _paths(html: str, home: str, limit: int = 12) -> list[str]:
             if host not in link:
                 continue
             link = urlparse(link).path
-        if link.startswith("/") and not link.startswith("//") and link not in seen:
-            seen.append(link[:80])
+        if link in seen or not link:
+            continue
+        seen.append(link[:80])
         if len(seen) >= limit:
             break
     return seen
+
+
+def _headers(candidate: Candidate) -> dict[str, str] | None:
+    return {"Cookie": candidate.cookie} if candidate.cookie else None
 
 
 async def probe_home(candidate: Candidate, client) -> dict[str, Any]:
     report: dict[str, Any] = {"site": candidate.name, "stage": "home", "url": candidate.home}
     started = time.monotonic()
     try:
-        html = await get_text(client, candidate.home)
+        html = await get_text(client, candidate.home, headers=_headers(candidate))
     except SourceError as exc:
         report.update({"ok": False, "error": str(exc)[:200], "seconds": round(time.monotonic() - started, 1)})
         return report
@@ -98,7 +110,7 @@ async def probe_search(candidate: Candidate, client) -> dict[str, Any]:
     report: dict[str, Any] = {"site": candidate.name, "stage": "search", "url": (candidate.search or "").format(q=quote(SAMPLE))}
     started = time.monotonic()
     try:
-        body = await get_text(client, report["url"])
+        body = await get_text(client, report["url"], headers=_headers(candidate))
     except SourceError as exc:
         report.update({"ok": False, "error": str(exc)[:200], "seconds": round(time.monotonic() - started, 1)})
         return report
