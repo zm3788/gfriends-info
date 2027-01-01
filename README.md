@@ -51,11 +51,15 @@
 Git 仓库本身就是数据源（公开仓，2027-01-01 起可直连）：
 
 ```text
-https://cdn.jsdelivr.net/gh/zm3788/gfriends-info@main/data/Actors/index.json
 https://raw.githubusercontent.com/zm3788/gfriends-info/main/data/Actors/index.json
+https://raw.githubusercontent.com/zm3788/gfriends-info/main/data/Actors/shard-XX.json
 ```
 
-分片地址把 `index.json` 换成 `shard-XX.json` 即可；两者都无需 token，jsDelivr 带 CDN 缓存，raw 作备用。
+分片地址把 `index.json` 换成 `shard-XX.json` 即可，无需 token。
+
+**不要用 jsDelivr 的 `@main`**：它按文件缓存分支内容，机器人一提交就出现 `index.json` 是新版、分片还是旧版，`sha256` 校验必然失败（2027-01-01 实测 jsDelivr 停在首版 `with_profile=0`，raw 已是 68）。一定要用它，就把地址钉到某个 commit sha。
+
+raw 也有几分钟边缘缓存，所以校验不通过时按"缓存过渡期"处理：等 5–10 秒重取，连续超过 10 分钟仍不符才算数据问题。
 
 客户端流程：
 
