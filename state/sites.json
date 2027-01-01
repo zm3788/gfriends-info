@@ -10,7 +10,12 @@
     "wikipedia": {
       "fail_streak": 0,
       "skip_until": null,
-      "last_ok": "2027-01-01T04:26:05Z"
+      "last_ok": "2027-01-01T04:30:12Z"
+    },
+    "javdb": {
+      "fail_streak": 0,
+      "skip_until": null,
+      "last_ok": "2027-01-01T04:30:13Z"
     }
   }
 }

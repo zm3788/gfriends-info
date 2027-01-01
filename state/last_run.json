@@ -1,10 +1,11 @@
 {
-  "at": "2027-01-01T04:26:05Z",
+  "at": "2027-01-01T04:30:13Z",
   "command": "sync",
   "sites": [
-    "minnano",
-    "wikipedia"
+    "wikipedia",
+    "javdb"
   ],
+  "due_names": 20,
   "l2": {
     "names": 20,
     "filled": 0,
@@ -12,23 +13,12 @@
     "miss": 1,
     "skipped": 1,
     "site_outage": 0,
-    "site_failures": 20,
+    "site_failures": 0,
     "stage": "l2",
     "total": 32555,
-    "seconds": 31.1
+    "seconds": 39.7
   },
-  "errors": [
-    "篠田ゆう/minnano: https://www.minnano-av.com/search_result.php?search_scope=actress&search_word=%E7%AF%A0%E7%94%B0%E3%82%86%E3%81%86 状态 403",
-    "新井リマ/minnano: https://www.minnano-av.com/search_result.php?search_scope=actress&search_word=%E6%96%B0%E4%BA%95%E3%83%AA%E3%83%9E 状态 403",
-    "JULIA/minnano: https://www.minnano-av.com/search_result.php?search_scope=actress&search_word=JULIA 状态 403",
-    "明里つむぎ/minnano: minnano 熔断中",
-    "波多野結衣/minnano: minnano 熔断中",
-    "佐々木あき/minnano: minnano 熔断中",
-    "森日向子/minnano: minnano 熔断中",
-    "新ありな/minnano: minnano 熔断中",
-    "桃乃木かな/minnano: minnano 熔断中",
-    "吉沢明歩/minnano: minnano 熔断中"
-  ],
+  "errors": [],
   "site_health": {
     "minnano": {
       "fail_streak": 3,
@@ -39,7 +29,12 @@
     "wikipedia": {
       "fail_streak": 0,
       "skip_until": null,
-      "last_ok": "2027-01-01T04:26:05Z"
+      "last_ok": "2027-01-01T04:30:12Z"
+    },
+    "javdb": {
+      "fail_streak": 0,
+      "skip_until": null,
+      "last_ok": "2027-01-01T04:30:13Z"
     }
   }
 }
