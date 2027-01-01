@@ -81921,6 +81921,642 @@
       "last_attempt": "2027-01-01T15:45:41Z",
       "fail_streak": 0,
       "next_due": "2027-01-08T15:45:41Z"
+    },
+    "美輪はるな": {
+      "last_attempt": "2027-01-01T15:46:01Z",
+      "last_ok": "2027-01-01T15:46:01Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:46:01Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "美里あいみ": {
+      "last_attempt": "2027-01-01T15:46:04Z",
+      "last_ok": "2027-01-01T15:46:04Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:46:04Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "美里えり": {
+      "last_attempt": "2027-01-01T15:46:05Z",
+      "last_ok": "2027-01-01T15:46:05Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:46:05Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "美里かすみ": {
+      "last_attempt": "2027-01-01T15:46:07Z",
+      "last_ok": "2027-01-01T15:46:07Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:46:07Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "美里みく": {
+      "last_attempt": "2027-01-01T15:46:10Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:46:10Z"
+    },
+    "美里るい": {
+      "last_attempt": "2027-01-01T15:46:10Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:46:10Z"
+    },
+    "美里るりか": {
+      "last_attempt": "2027-01-01T15:46:12Z",
+      "last_ok": "2027-01-01T15:46:12Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:46:12Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "美里ミリ": {
+      "last_attempt": "2027-01-01T15:46:14Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:46:14Z"
+    },
+    "美鈴さゆき": {
+      "last_attempt": "2027-01-01T15:46:17Z",
+      "last_ok": "2027-01-01T15:46:17Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:46:17Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "美鈴ゆうか": {
+      "last_attempt": "2027-01-01T15:46:19Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:46:19Z"
+    },
+    "美鈴ゆりあ": {
+      "last_attempt": "2027-01-01T15:46:20Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:46:20Z"
+    },
+    "美鈴りん": {
+      "last_attempt": "2027-01-01T15:46:22Z",
+      "last_ok": "2027-01-01T15:46:22Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:46:22Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "美鈴マヤ": {
+      "last_attempt": "2027-01-01T15:46:25Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:46:25Z"
+    },
+    "美雪さくら": {
+      "last_attempt": "2027-01-01T15:46:28Z",
+      "last_ok": "2027-01-01T15:46:28Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:46:28Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "美雲あい梨": {
+      "last_attempt": "2027-01-01T15:46:31Z",
+      "last_ok": "2027-01-01T15:46:31Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:46:31Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "美音ゆめ": {
+      "last_attempt": "2027-01-01T15:46:34Z",
+      "last_ok": "2027-01-01T15:46:34Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:46:34Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "羽佐美まよ": {
+      "last_attempt": "2027-01-01T15:46:38Z",
+      "last_ok": "2027-01-01T15:46:38Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:46:38Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "羽佐美めい": {
+      "last_attempt": "2027-01-01T15:46:40Z",
+      "last_ok": "2027-01-01T15:46:40Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:46:40Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "羽咲ゆうか": {
+      "last_attempt": "2027-01-01T15:46:43Z",
+      "last_ok": "2027-01-01T15:46:43Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:46:43Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "羽多野しずく": {
+      "last_attempt": "2027-01-01T15:46:45Z",
+      "last_ok": "2027-01-01T15:46:45Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:46:45Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "羽奈みさき": {
+      "last_attempt": "2027-01-01T15:46:47Z",
+      "last_ok": "2027-01-01T15:46:47Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:46:47Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "羽奈美すず": {
+      "last_attempt": "2027-01-01T15:46:50Z",
+      "last_ok": "2027-01-01T15:46:50Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:46:50Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "羽崎みゆり": {
+      "last_attempt": "2027-01-01T15:46:52Z",
+      "last_ok": "2027-01-01T15:46:52Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:46:52Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "羽川まどか": {
+      "last_attempt": "2027-01-01T15:46:56Z",
+      "last_ok": "2027-01-01T15:46:56Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:46:56Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "羽川るな": {
+      "last_attempt": "2027-01-01T15:47:00Z",
+      "last_ok": "2027-01-01T15:47:00Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:47:00Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "羽幌ありさ": {
+      "last_attempt": "2027-01-01T15:47:03Z",
+      "last_ok": "2027-01-01T15:47:03Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:47:03Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "羽月うらら": {
+      "last_attempt": "2027-01-01T15:47:05Z",
+      "last_ok": "2027-01-01T15:47:05Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:47:05Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "羽月まい": {
+      "last_attempt": "2027-01-01T15:47:09Z",
+      "last_ok": "2027-01-01T15:47:09Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:47:09Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "羽月ミリア": {
+      "last_attempt": "2027-01-01T15:47:10Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:47:10Z"
+    },
+    "羽柴しぐれ": {
+      "last_attempt": "2027-01-01T15:47:12Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:47:12Z"
+    },
+    "羽海野まお": {
+      "last_attempt": "2027-01-01T15:47:15Z",
+      "last_ok": "2027-01-01T15:47:15Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:47:15Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "羽玖セレナ": {
+      "last_attempt": "2027-01-01T15:47:16Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:47:16Z"
+    },
+    "羽生しのぶ": {
+      "last_attempt": "2027-01-01T15:47:17Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:47:17Z"
+    },
+    "羽生ちえり": {
+      "last_attempt": "2027-01-01T15:47:20Z",
+      "last_ok": "2027-01-01T15:47:20Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:47:20Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "羽生みずき": {
+      "last_attempt": "2027-01-01T15:47:23Z",
+      "last_ok": "2027-01-01T15:47:23Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:47:23Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "羽生めい": {
+      "last_attempt": "2027-01-01T15:47:25Z",
+      "last_ok": "2027-01-01T15:47:25Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:47:25Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "羽田ことみ": {
+      "last_attempt": "2027-01-01T15:47:29Z",
+      "last_ok": "2027-01-01T15:47:29Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:47:29Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "羽田ちあき": {
+      "last_attempt": "2027-01-01T15:47:30Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:47:30Z"
+    },
+    "羽田つばさ": {
+      "last_attempt": "2027-01-01T15:47:33Z",
+      "last_ok": "2027-01-01T15:47:33Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:47:33Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "羽田サラ": {
+      "last_attempt": "2027-01-01T15:47:35Z",
+      "last_ok": "2027-01-01T15:47:35Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:47:35Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "羽田マリン": {
+      "last_attempt": "2027-01-01T15:47:38Z",
+      "last_ok": "2027-01-01T15:47:38Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:47:38Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "羽石ゆう": {
+      "last_attempt": "2027-01-01T15:47:41Z",
+      "last_ok": "2027-01-01T15:47:41Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:47:41Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "羽純あん": {
+      "last_attempt": "2027-01-01T15:47:43Z",
+      "last_ok": "2027-01-01T15:47:43Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:47:43Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "羽純つぐは": {
+      "last_attempt": "2027-01-01T15:47:46Z",
+      "last_ok": "2027-01-01T15:47:46Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:47:46Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "羽賀ちとせ": {
+      "last_attempt": "2027-01-01T15:47:48Z",
+      "last_ok": "2027-01-01T15:47:48Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:47:48Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "羽賀なつき": {
+      "last_attempt": "2027-01-01T15:47:51Z",
+      "last_ok": "2027-01-01T15:47:51Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:47:51Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "羽賀まゆ": {
+      "last_attempt": "2027-01-01T15:47:54Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:47:54Z"
+    },
+    "羽鳥さやか": {
+      "last_attempt": "2027-01-01T15:47:57Z",
+      "last_ok": "2027-01-01T15:47:57Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:47:57Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "羽鳥みか": {
+      "last_attempt": "2027-01-01T15:47:59Z",
+      "last_ok": "2027-01-01T15:47:59Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:47:59Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "羽鳥らむ": {
+      "last_attempt": "2027-01-01T15:48:02Z",
+      "last_ok": "2027-01-01T15:48:02Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:48:02Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "翔すずめ": {
+      "last_attempt": "2027-01-01T15:48:04Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:48:04Z"
+    },
+    "翔たろー": {
+      "last_attempt": "2027-01-01T15:48:05Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:48:05Z"
+    },
+    "翔ちゃん": {
+      "last_attempt": "2027-01-01T15:48:06Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:48:06Z"
+    },
+    "翔乃そら": {
+      "last_attempt": "2027-01-01T15:48:11Z",
+      "last_ok": "2027-01-01T15:48:11Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:48:11Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "翔乃まゆ": {
+      "last_attempt": "2027-01-01T15:48:13Z",
+      "last_ok": "2027-01-01T15:48:13Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:48:13Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "翼あおい": {
+      "last_attempt": "2027-01-01T15:48:16Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:48:16Z"
+    },
+    "翼みさき": {
+      "last_attempt": "2027-01-01T15:48:19Z",
+      "last_ok": "2027-01-01T15:48:19Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:48:19Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "翼りおん": {
+      "last_attempt": "2027-01-01T15:48:21Z",
+      "last_ok": "2027-01-01T15:48:21Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:48:21Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "翼サキ": {
+      "last_attempt": "2027-01-01T15:48:23Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:48:23Z"
+    },
+    "翼ヒカル": {
+      "last_attempt": "2027-01-01T15:48:24Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:48:24Z"
+    },
+    "翼リオナ": {
+      "last_attempt": "2027-01-01T15:48:28Z",
+      "last_ok": "2027-01-01T15:48:28Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:48:28Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "聖あいら": {
+      "last_attempt": "2027-01-01T15:48:30Z",
+      "last_ok": "2027-01-01T15:48:30Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:48:30Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "聖うるは": {
+      "last_attempt": "2027-01-01T15:48:32Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:48:32Z"
+    },
+    "聖さやか": {
+      "last_attempt": "2027-01-01T15:48:35Z",
+      "last_ok": "2027-01-01T15:48:35Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:48:35Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "聖ひばり": {
+      "last_attempt": "2027-01-01T15:48:37Z",
+      "last_ok": "2027-01-01T15:48:37Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:48:37Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "聖まこと": {
+      "last_attempt": "2027-01-01T15:48:40Z",
+      "last_ok": "2027-01-01T15:48:40Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:48:40Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "聖まりあ": {
+      "last_attempt": "2027-01-01T15:48:41Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:48:41Z"
+    },
+    "聖ゆりか": {
+      "last_attempt": "2027-01-01T15:48:43Z",
+      "last_ok": "2027-01-01T15:48:43Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:48:43Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "聖乃マリア": {
+      "last_attempt": "2027-01-01T15:48:45Z",
+      "last_ok": "2027-01-01T15:48:45Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:48:45Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "聖月ひかり": {
+      "last_attempt": "2027-01-01T15:48:46Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:48:46Z"
+    },
+    "胡桃きき": {
+      "last_attempt": "2027-01-01T15:48:48Z",
+      "last_ok": "2027-01-01T15:48:48Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:48:48Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "胡桃ここあ": {
+      "last_attempt": "2027-01-01T15:48:51Z",
+      "last_ok": "2027-01-01T15:48:51Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:48:51Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "胡桃たえ": {
+      "last_attempt": "2027-01-01T15:48:59Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:48:59Z"
+    },
+    "胡桃まこ": {
+      "last_attempt": "2027-01-01T15:49:02Z",
+      "last_ok": "2027-01-01T15:49:02Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:49:02Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "胡桃まどか": {
+      "last_attempt": "2027-01-01T15:49:05Z",
+      "last_ok": "2027-01-01T15:49:05Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:49:05Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "胡桃みるく": {
+      "last_attempt": "2027-01-01T15:49:07Z",
+      "last_ok": "2027-01-01T15:49:07Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:49:07Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "胡桃沢そら": {
+      "last_attempt": "2027-01-01T15:49:09Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:49:09Z"
+    },
+    "胡桃沢たまき": {
+      "last_attempt": "2027-01-01T15:49:11Z",
+      "last_ok": "2027-01-01T15:49:11Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:49:11Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "胡桃沢まりな": {
+      "last_attempt": "2027-01-01T15:49:12Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:49:12Z"
+    },
+    "胡桃沢まり奈": {
+      "last_attempt": "2027-01-01T15:49:13Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:49:13Z"
+    },
+    "胡桃沢ゆら": {
+      "last_attempt": "2027-01-01T15:49:19Z",
+      "last_ok": "2027-01-01T15:49:19Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:49:19Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "能勢えりか": {
+      "last_attempt": "2027-01-01T15:49:20Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:49:20Z"
+    },
+    "能美ちなつ": {
+      "last_attempt": "2027-01-01T15:49:22Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:49:22Z"
+    },
+    "能見さや": {
+      "last_attempt": "2027-01-01T15:49:24Z",
+      "last_ok": "2027-01-01T15:49:24Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:49:24Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "脇坂まさみ": {
+      "last_attempt": "2027-01-01T15:49:26Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:49:26Z"
+    },
+    "脇坂エム": {
+      "last_attempt": "2027-01-01T15:49:27Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:49:27Z"
+    },
+    "脇阪エム": {
+      "last_attempt": "2027-01-01T15:49:29Z",
+      "last_ok": "2027-01-01T15:49:29Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:49:29Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "臼井さと美": {
+      "last_attempt": "2027-01-01T15:49:31Z",
+      "last_ok": "2027-01-01T15:49:31Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:49:31Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "臼井リカ": {
+      "last_attempt": "2027-01-01T15:49:34Z",
+      "last_ok": "2027-01-01T15:49:34Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:49:34Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "舞乃るあ": {
+      "last_attempt": "2027-01-01T15:49:36Z",
+      "last_ok": "2027-01-01T15:49:36Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:49:36Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "舞原ののか": {
+      "last_attempt": "2027-01-01T15:49:40Z",
+      "last_ok": "2027-01-01T15:49:40Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:49:40Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "舞名みく": {
+      "last_attempt": "2027-01-01T15:49:42Z",
+      "last_ok": "2027-01-01T15:49:42Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:49:42Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "舞園にこ": {
+      "last_attempt": "2027-01-01T15:49:44Z",
+      "last_ok": "2027-01-01T15:49:44Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:49:44Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "舞園ひな": {
+      "last_attempt": "2027-01-01T15:49:46Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:49:46Z"
+    },
+    "舞坂ゆい": {
+      "last_attempt": "2027-01-01T15:49:48Z",
+      "last_ok": "2027-01-01T15:49:48Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:49:48Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "舞奈みく": {
+      "last_attempt": "2027-01-01T15:49:50Z",
+      "last_ok": "2027-01-01T15:49:50Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:49:50Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "舞川せな": {
+      "last_attempt": "2027-01-01T15:49:51Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:49:51Z"
+    },
+    "舞川つぐみ": {
+      "last_attempt": "2027-01-01T15:49:55Z",
+      "last_ok": "2027-01-01T15:49:55Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:49:55Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "舞川ゆりな": {
+      "last_attempt": "2027-01-01T15:49:58Z",
+      "last_ok": "2027-01-01T15:49:58Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T15:49:58Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "舞川セナ": {
+      "last_attempt": "2027-01-01T15:49:59Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T15:49:59Z"
     }
   }
 }
