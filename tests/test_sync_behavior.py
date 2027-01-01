@@ -61,3 +61,11 @@ def test_state_save_leaves_heartbeat_alone(tmp_path):
     assert not (tmp_path / "heartbeat.json").exists()
     assert (tmp_path / "actors.json").exists()
     assert (tmp_path / "sites.json").exists()
+
+
+def test_due_names_filters_before_limit(tmp_path):
+    state = aggregate.State(state_dir=tmp_path)
+    state.record_attempt("甲", ok=True, fields_hash=None)  # 排到 30 天后
+    picked = aggregate.due_names(state, limit=2, names=["甲", "乙", "丙", "丁"])
+    # 先截前 2 个再筛到期会得到空列表,那样名单后面的名字永远轮不到
+    assert picked == ["乙", "丙"]

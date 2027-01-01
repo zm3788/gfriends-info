@@ -172,6 +172,17 @@ def load_names(limit: int | None = None) -> list[str]:
     return names[:limit] if limit else names
 
 
+def due_names(state: "State", limit: int | None = None, names: list[str] | None = None) -> list[str]:
+    """挑出本轮要处理的名字。
+
+    必须**先筛到期、再截数量**。反过来(先截前 N 个再筛)会让固定的前 N 个人反复被处理,
+    其余几千个名字永远轮不到 —— 早期版本的 ``--limit 20`` 就是这个毛病。
+    """
+    pool = load_names() if names is None else names
+    picked = [name for name in pool if state.due(name)]
+    return picked[:limit] if limit else picked
+
+
 def _hash_fields(fields: dict[str, Any]) -> str:
     payload = json.dumps(fields, ensure_ascii=False, sort_keys=True).encode("utf-8")
     return hashlib.sha256(payload).hexdigest()[:16]

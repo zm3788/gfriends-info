@@ -84,23 +84,20 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command in ("l2", "sync"):
         state = aggregate.State()
-        names = [name for name in aggregate.load_names(args.limit or None) if state.due(name)]
+        names = aggregate.due_names(state, args.limit or None)
+        payload: dict = {"command": args.command, "sites": sites, "due_names": len(names)}
         if not names:
             print("没有到期的名字,跳过 L2")
-            return 0
-        result = asyncio.run(aggregate.sync_l2(names, sites, verbose=verbose))
-        _print(result)
-        # 重新读一遍落盘后的状态,否则拿到的还是本轮开始前的站点健康度
+        else:
+            result = asyncio.run(aggregate.sync_l2(names, sites, verbose=verbose))
+            _print(result)
+            payload["l2"] = {key: value for key, value in result.items() if key != "errors"}
+            payload["errors"] = result.get("errors", [])[:10]
+        # 重新读一遍落盘后的状态,否则拿到的还是本轮开始前的站点健康度;
+        # 没有到期名字时也写一次 last_run,不然上一轮的诊断会一直挂着,看不出本轮什么都没做
         post = aggregate.State()
-        post.last_run(
-            {
-                "command": args.command,
-                "sites": sites,
-                "l2": {key: value for key, value in result.items() if key != "errors"},
-                "errors": result.get("errors", [])[:10],
-                "site_health": post.sites,
-            }
-        )
+        payload["site_health"] = post.sites
+        post.last_run(payload)
     return 0
 
 
