@@ -10,9 +10,16 @@ function Log($text) {
     Add-Content -LiteralPath $log -Value ("[{0}] [guardian] {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $text) -Encoding utf8
 }
 
+function TaskFinished {
+    if (Test-Path -LiteralPath $doneFlag) { return $true }
+    # 老版本循环正常跑完时不写 flag, 只能看日志里那句"没有到期的假名名了"
+    $tail = Get-Content -LiteralPath $log -Encoding utf8 -Tail 40 -ErrorAction SilentlyContinue
+    return [bool]($tail | Where-Object { $_ -like "*没有到期的假名名了*" })
+}
+
 Log "监护启动 (每 5 分钟检查一次)"
 while ($true) {
-    if (Test-Path -LiteralPath $doneFlag) { Log "任务已正常跑完,监护人退出"; break }
+    if (TaskFinished) { Log "任务已正常跑完,监护人退出"; break }
 
     $alive = Get-CimInstance Win32_Process -Filter "Name='pwsh.exe'" |
         Where-Object { $_.CommandLine -like "*minnano-batch-loop.ps1*" }
