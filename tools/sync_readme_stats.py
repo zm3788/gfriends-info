@@ -23,8 +23,9 @@ import gzip
 import json
 import re
 import sys
-from datetime import date
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -37,6 +38,19 @@ def _fmt(value: int) -> str:
 
 def _mib(value: int) -> str:
     return f"{value / 1048576:.1f}"
+
+
+def _today() -> str:
+    """文档里写的实测日期，固定按北京时间算。
+
+    Actions runner 是 UTC，直接用系统日期会在北京时间早上 8 点前写成「前一天」。中国没有夏令时，
+    所以取不到 tzdata 时退回固定 +08:00（Windows 上常见 `zoneinfo` 缺 `tzdata` 的情况）。
+    """
+    try:
+        tz = ZoneInfo("Asia/Shanghai")
+    except Exception:  # noqa: BLE001 - 缺 tzdata 时按固定偏移处理
+        tz = timezone(timedelta(hours=8))
+    return datetime.now(tz).date().isoformat()
 
 
 def measure(root: Path) -> dict[str, object]:
@@ -79,7 +93,8 @@ def measure(root: Path) -> dict[str, object]:
         "expand": int(index["total"]) - with_profile,
         "refresh": with_profile,
         "profile_pct": round(with_profile * 100 / int(index["total"])) if index["total"] else 0,
-        "today": date.today().isoformat(),
+        # 文档里的日期按用户时区算（见 _today），与本地跑出来的口径保持一致。
+        "today": _today(),
     }
 
 
