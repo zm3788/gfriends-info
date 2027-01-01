@@ -1,11 +1,4 @@
 {
   "version": 1,
-  "sites": {
-    "minnano": {
-      "fail_streak": 1,
-      "skip_until": "2027-01-01T05:22:13Z",
-      "last_error": "https://www.minnano-av.com/search_result.php?search_scope=actress&search_word=%E7%AF%A0%E7%94%B0%E3%82%86%E3%81%86 状态 403",
-      "last_failure": "2027-01-01T04:22:13Z"
-    }
-  }
+  "sites": {}
 }

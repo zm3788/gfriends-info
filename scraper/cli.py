@@ -83,12 +83,24 @@ def main(argv: list[str] | None = None) -> int:
         _print(aggregate.sync_l1(verbose=verbose))
 
     if args.command in ("l2", "sync"):
-        names = [name for name in aggregate.load_names(args.limit or None) if aggregate.State().due(name)]
+        state = aggregate.State()
+        names = [name for name in aggregate.load_names(args.limit or None) if state.due(name)]
         if not names:
             print("没有到期的名字,跳过 L2")
             return 0
         result = asyncio.run(aggregate.sync_l2(names, sites, verbose=verbose))
         _print(result)
+        # 重新读一遍落盘后的状态,否则拿到的还是本轮开始前的站点健康度
+        post = aggregate.State()
+        post.last_run(
+            {
+                "command": args.command,
+                "sites": sites,
+                "l2": {key: value for key, value in result.items() if key != "errors"},
+                "errors": result.get("errors", [])[:10],
+                "site_health": post.sites,
+            }
+        )
     return 0
 
 

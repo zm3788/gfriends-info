@@ -72,11 +72,15 @@ def parse_profile(html: str, url: str) -> SourceResult | None:
 async def profile(name: str, limiter: RateLimiter | None = None) -> SourceResult | None:
     limiter = limiter or RateLimiter(1.0)
     async with make_client() as client:
-        await limiter.wait()
+        # 先走一趟首页拿会话 cookie。CI 里直连搜索页拿到的是 403,
+        # 大概率是没有会话 + 数据中心 IP 被 WAF 拦;首页能过的话搜索通常也能过。
         try:
-            search_html = await get_text(client, SEARCH.format(query=quote(name)))
+            await limiter.wait()
+            await get_text(client, BASE + "/")
         except SourceError:
-            raise
+            pass
+        await limiter.wait()
+        search_html = await get_text(client, SEARCH.format(query=quote(name)))
         href = _pick(search_html, name)
         if not href:
             return None

@@ -20,6 +20,11 @@ EXTRA_FILE = actors_store.ROOT / "data" / "seed" / "extra.txt"
 SITE_LIMITERS = {"minnano": 1.0, "javdb": 0.5, "wikipedia": 1.0}
 #: 失败退避(小时): 连续失败 1/2/3 次及以上
 BACKOFF_HOURS = (1, 6, 24, 168)
+#: 连续失败到这个次数才真正熔断。只失败一次就封站会挡住偶发超时,
+#: 而 WAF 全站 403 这种真实故障几次就够判定了。
+SITE_FAIL_THRESHOLD = 3
+#: 站点明确回答"没找到这个人"时的重试间隔(天)
+MISS_DAYS = 7
 
 
 def _now() -> datetime:
@@ -65,10 +70,13 @@ class State:
     def site_failed(self, site: str, error: str) -> None:
         entry = self.sites.setdefault(site, {"fail_streak": 0})
         entry["fail_streak"] = int(entry.get("fail_streak", 0)) + 1
-        hours = BACKOFF_HOURS[min(entry["fail_streak"] - 1, len(BACKOFF_HOURS) - 1)]
-        entry["skip_until"] = _stamp(_now() + timedelta(hours=hours))
         entry["last_error"] = error[:300]
         entry["last_failure"] = _stamp()
+        if entry["fail_streak"] >= SITE_FAIL_THRESHOLD:
+            hours = BACKOFF_HOURS[min(entry["fail_streak"] - SITE_FAIL_THRESHOLD, len(BACKOFF_HOURS) - 1)]
+            entry["skip_until"] = _stamp(_now() + timedelta(hours=hours))
+        else:
+            entry["skip_until"] = None
 
     def site_ok(self, site: str) -> None:
         entry = self.sites.setdefault(site, {})
@@ -97,13 +105,26 @@ class State:
             hours = BACKOFF_HOURS[min(entry["fail_streak"] - 1, len(BACKOFF_HOURS) - 1)]
             entry["next_due"] = _stamp(_now() + timedelta(hours=hours))
 
+    def record_miss(self, name: str, days: int = MISS_DAYS) -> None:
+        """站点确实回答了,但没这人的资料: 不算失败,只是晚点再问。"""
+        entry = self.actors.setdefault(name, {})
+        entry["last_attempt"] = _stamp()
+        entry["fail_streak"] = 0
+        entry["next_due"] = _stamp(_now() + timedelta(days=days))
+
     def save(self) -> None:
         _write_json(self.dir / "actors.json", self.actors_doc)
         _write_json(self.dir / "sites.json", self.sites_doc)
-        _write_json(
-            self.dir / "heartbeat.json",
-            {"updated_at": _stamp(), "last_run": _stamp()},
-        )
+        # 注意: 不要在这里碰 state/heartbeat.json —— 心跳由 tools/heartbeat.py 单独管,
+        # 每轮改写会让提交步骤每轮都有变化,变成纯噪声提交。
+
+    def last_run(self, payload: dict[str, Any]) -> None:
+        """把本轮结果写进 ``state/last_run.json``。
+
+        GitHub Actions 的日志需要授权才能下载,所以诊断信息得跟着数据一起提交,
+        这样任何人在 raw 上就能看到上一轮到底成没成、卡在哪个站点。
+        """
+        _write_json(self.dir / "last_run.json", {"at": _stamp(), **payload})
 
 
 def existing_records() -> dict[str, dict[str, Any]]:
@@ -156,19 +177,27 @@ def _hash_fields(fields: dict[str, Any]) -> str:
     return hashlib.sha256(payload).hexdigest()[:16]
 
 
-async def _profile_one(name: str, site: str, state: State) -> tuple[dict[str, Any] | None, str | None]:
+async def _profile_one(
+    name: str, site: str, state: State, limiter: RateLimiter
+) -> tuple[dict[str, Any] | None, str | None, bool]:
+    """抓一个站点。
+
+    返回 ``(记录, 错误, 站点是否正常回答)``。第三个值用来区分
+    "站点连不上/被拦" 和 "站点查了但没这个人" —— 前者不该让这个人背失败次数。
+    """
     if not state.site_ready(site):
-        return None, f"{site} 熔断中"
-    limiter = RateLimiter(SITE_LIMITERS.get(site, 1.0))
-    module = getattr(sources, site)
+        return None, f"{site} 熔断中", False
+    module = getattr(sources, site, None)
+    if module is None:
+        return None, f"{site} 没有适配器", False
     try:
         result = await module.profile(name, limiter)
     except SourceError as exc:
         state.site_failed(site, str(exc))
-        return None, str(exc)
-    if result is None:
-        return None, None
+        return None, str(exc), False
     state.site_ok(site)
+    if result is None:
+        return None, None, True
     record = make_record(
         name,
         "wikipedia" if site == "wikipedia" else site,
@@ -178,7 +207,7 @@ async def _profile_one(name: str, site: str, state: State) -> tuple[dict[str, An
         provider_id=result.provider_id,
         source_url=result.source_url,
     )
-    return record, None
+    return record, None, True
 
 
 async def sync_l2(names: list[str], sites: list[str], verbose: bool = True) -> dict[str, Any]:
@@ -186,27 +215,43 @@ async def sync_l2(names: list[str], sites: list[str], verbose: bool = True) -> d
     started = time.monotonic()
     state = State()
     records = existing_records()
-    stats = {"names": len(names), "filled": 0, "updated": 0, "skipped": 0, "site_failures": 0, "errors": []}
+    limiters = {site: RateLimiter(SITE_LIMITERS.get(site, 1.0)) for site in sites}
+    stats: dict[str, Any] = {
+        "names": len(names),
+        "filled": 0,
+        "updated": 0,
+        "miss": 0,
+        "skipped": 0,
+        "site_outage": 0,
+        "site_failures": 0,
+        "errors": [],
+    }
     for order, name in enumerate(names, start=1):
         if not state.due(name):
             stats["skipped"] += 1
             continue
         current = records.get(key_of(name))
         results: list[dict[str, Any]] = []
-        ok = False
+        answered_any = False
         for site in sites:
-            record, error = await _profile_one(name, site, state)
+            record, error, answered = await _profile_one(name, site, state, limiters[site])
+            answered_any = answered_any or answered
             if error:
                 stats["site_failures"] += 1
                 stats["errors"].append(f"{name}/{site}: {error}"[:200])
             if record:
                 results.append(record)
-                ok = True
         if not results:
-            state.record_attempt(name, ok=False, fields_hash=None)
+            if answered_any:
+                # 站点正常回答,只是没有这个人的资料
+                state.record_miss(name)
+                stats["miss"] += 1
+            else:
+                # 全站点故障: 不改这个人的状态,等站点恢复后照常重试
+                stats["site_outage"] += 1
             stats["skipped"] += 1
             continue
-        merged = current or None
+        merged = current
         for record in results:
             merged = record if merged is None else merge(merged, record)
         assert merged is not None

@@ -9,10 +9,25 @@ from typing import Any
 
 import httpx
 
+#: 用完整的 Chrome 指纹;部分站点的 WAF 直接按 UA 拦非浏览器客户端
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-    "(KHTML, like Gecko) Chrome/126.0 Safari/537.36 gfriends-info/0.1"
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 )
+
+BROWSER_HEADERS = {
+    "User-Agent": USER_AGENT,
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+    "Accept-Language": "ja,en-US;q=0.8,en;q=0.7,zh-CN;q=0.6",
+    "Accept-Encoding": "gzip, deflate, br",
+    "Upgrade-Insecure-Requests": "1",
+    "Sec-Fetch-Dest": "document",
+    "Sec-Fetch-Mode": "navigate",
+    "Sec-Fetch-Site": "none",
+    "Sec-Fetch-User": "?1",
+    "Cache-Control": "no-cache",
+    "Pragma": "no-cache",
+}
 
 
 class SourceError(RuntimeError):
@@ -31,7 +46,10 @@ class SourceResult:
 
 
 class RateLimiter:
-    """按站点独立限速: 默认 1 请求/秒。"""
+    """按站点独立限速: 默认 1 请求/秒。
+
+    要在多个名字之间保持节奏,必须共用同一个实例 —— 每次抓取新建一个实例等于不限速。
+    """
 
     def __init__(self, per_second: float = 1.0) -> None:
         self.interval = 1.0 / per_second if per_second > 0 else 0.0
@@ -47,11 +65,14 @@ class RateLimiter:
         self._last = time.monotonic()
 
 
-def make_client(timeout: float = 20.0) -> httpx.AsyncClient:
+def make_client(timeout: float = 20.0, headers: dict[str, str] | None = None) -> httpx.AsyncClient:
+    merged = dict(BROWSER_HEADERS)
+    if headers:
+        merged.update(headers)
     return httpx.AsyncClient(
         timeout=httpx.Timeout(timeout),
         follow_redirects=True,
-        headers={"User-Agent": USER_AGENT, "Accept-Language": "ja,en;q=0.8,zh-CN;q=0.6"},
+        headers=merged,
     )
 
 
