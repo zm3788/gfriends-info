@@ -65969,6 +65969,636 @@
       "fail_streak": 0,
       "next_due": "2027-01-31T14:02:43Z",
       "fields_hash": "44136fa355b3678a"
+    },
+    "歩川みく": {
+      "last_attempt": "2027-01-01T14:03:04Z",
+      "last_ok": "2027-01-01T14:03:04Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:03:04Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "比奈ひまり": {
+      "last_attempt": "2027-01-01T14:03:08Z",
+      "last_ok": "2027-01-01T14:03:08Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:03:08Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "比奈みゆ": {
+      "last_attempt": "2027-01-01T14:03:09Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:03:09Z"
+    },
+    "比奈ミユ": {
+      "last_attempt": "2027-01-01T14:03:11Z",
+      "last_ok": "2027-01-01T14:03:11Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:03:11Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "比奈田じゅん": {
+      "last_attempt": "2027-01-01T14:03:13Z",
+      "last_ok": "2027-01-01T14:03:13Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:03:13Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "比留川ねる": {
+      "last_attempt": "2027-01-01T14:03:16Z",
+      "last_ok": "2027-01-01T14:03:16Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:03:16Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水トさくら": {
+      "last_attempt": "2027-01-01T14:03:18Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:03:18Z"
+    },
+    "水上きよか": {
+      "last_attempt": "2027-01-01T14:03:20Z",
+      "last_ok": "2027-01-01T14:03:20Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:03:20Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水上さくら": {
+      "last_attempt": "2027-01-01T14:03:22Z",
+      "last_ok": "2027-01-01T14:03:22Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:03:22Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水上ホタル": {
+      "last_attempt": "2027-01-01T14:03:25Z",
+      "last_ok": "2027-01-01T14:03:25Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:03:25Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水乃かりん": {
+      "last_attempt": "2027-01-01T14:03:28Z",
+      "last_ok": "2027-01-01T14:03:28Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:03:28Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水倉えりな": {
+      "last_attempt": "2027-01-01T14:03:31Z",
+      "last_ok": "2027-01-01T14:03:31Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:03:31Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水元いずみ": {
+      "last_attempt": "2027-01-01T14:03:32Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:03:32Z"
+    },
+    "水元えり": {
+      "last_attempt": "2027-01-01T14:03:34Z",
+      "last_ok": "2027-01-01T14:03:34Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:03:34Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水元ちあき": {
+      "last_attempt": "2027-01-01T14:03:37Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:03:37Z"
+    },
+    "水原あお": {
+      "last_attempt": "2027-01-01T14:03:38Z",
+      "last_ok": "2027-01-01T14:03:38Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:03:38Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水原あき": {
+      "last_attempt": "2027-01-01T14:03:40Z",
+      "last_ok": "2027-01-01T14:03:40Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:03:40Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水原あみ": {
+      "last_attempt": "2027-01-01T14:03:42Z",
+      "last_ok": "2027-01-01T14:03:42Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:03:42Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水原えれな": {
+      "last_attempt": "2027-01-01T14:03:45Z",
+      "last_ok": "2027-01-01T14:03:45Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:03:45Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水原かずえ": {
+      "last_attempt": "2027-01-01T14:03:46Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:03:46Z"
+    },
+    "水原かのん": {
+      "last_attempt": "2027-01-01T14:03:49Z",
+      "last_ok": "2027-01-01T14:03:49Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:03:49Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水原さやか": {
+      "last_attempt": "2027-01-01T14:03:51Z",
+      "last_ok": "2027-01-01T14:03:51Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:03:51Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水原たま": {
+      "last_attempt": "2027-01-01T14:03:52Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:03:52Z"
+    },
+    "水原ひめ": {
+      "last_attempt": "2027-01-01T14:03:54Z",
+      "last_ok": "2027-01-01T14:03:54Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:03:54Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水原ひめか": {
+      "last_attempt": "2027-01-01T14:03:56Z",
+      "last_ok": "2027-01-01T14:03:56Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:03:56Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水原まこ": {
+      "last_attempt": "2027-01-01T14:03:58Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:03:58Z"
+    },
+    "水原みなみ": {
+      "last_attempt": "2027-01-01T14:04:00Z",
+      "last_ok": "2027-01-01T14:04:00Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:04:00Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水原みなみ.": {
+      "last_attempt": "2027-01-01T14:04:02Z",
+      "last_ok": "2027-01-01T14:04:02Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:04:02Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水原めい": {
+      "last_attempt": "2027-01-01T14:04:04Z",
+      "last_ok": "2027-01-01T14:04:04Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:04:04Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水原ゆめ": {
+      "last_attempt": "2027-01-01T14:04:07Z",
+      "last_ok": "2027-01-01T14:04:07Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:04:07Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水原ゆり": {
+      "last_attempt": "2027-01-01T14:04:10Z",
+      "last_ok": "2027-01-01T14:04:10Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:04:10Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水原りか": {
+      "last_attempt": "2027-01-01T14:04:12Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:04:12Z"
+    },
+    "水原るな": {
+      "last_attempt": "2027-01-01T14:04:13Z",
+      "last_ok": "2027-01-01T14:04:13Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:04:13Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水原わこ": {
+      "last_attempt": "2027-01-01T14:04:16Z",
+      "last_ok": "2027-01-01T14:04:16Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:04:16Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水原アヤカ": {
+      "last_attempt": "2027-01-01T14:04:18Z",
+      "last_ok": "2027-01-01T14:04:18Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:04:18Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水原アリサ": {
+      "last_attempt": "2027-01-01T14:04:21Z",
+      "last_ok": "2027-01-01T14:04:21Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:04:21Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水原カレン": {
+      "last_attempt": "2027-01-01T14:04:23Z",
+      "last_ok": "2027-01-01T14:04:23Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:04:23Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水原チカ": {
+      "last_attempt": "2027-01-01T14:04:24Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:04:24Z"
+    },
+    "水原ミミ": {
+      "last_attempt": "2027-01-01T14:04:26Z",
+      "last_ok": "2027-01-01T14:04:26Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:04:26Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水原レイラ": {
+      "last_attempt": "2027-01-01T14:04:28Z",
+      "last_ok": "2027-01-01T14:04:28Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:04:28Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水咲あかね": {
+      "last_attempt": "2027-01-01T14:04:30Z",
+      "last_ok": "2027-01-01T14:04:30Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:04:30Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水咲ありみ": {
+      "last_attempt": "2027-01-01T14:04:34Z",
+      "last_ok": "2027-01-01T14:04:34Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:04:34Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水咲ゆい": {
+      "last_attempt": "2027-01-01T14:04:37Z",
+      "last_ok": "2027-01-01T14:04:37Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:04:37Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水咲ゆな": {
+      "last_attempt": "2027-01-01T14:04:38Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:04:38Z"
+    },
+    "水咲カレン": {
+      "last_attempt": "2027-01-01T14:04:41Z",
+      "last_ok": "2027-01-01T14:04:41Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:04:41Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水城あんな": {
+      "last_attempt": "2027-01-01T14:04:43Z",
+      "last_ok": "2027-01-01T14:04:43Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:04:43Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水城えま": {
+      "last_attempt": "2027-01-01T14:04:45Z",
+      "last_ok": "2027-01-01T14:04:45Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:04:45Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水城えりな": {
+      "last_attempt": "2027-01-01T14:04:47Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:04:47Z"
+    },
+    "水城ひかり": {
+      "last_attempt": "2027-01-01T14:04:47Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:04:47Z"
+    },
+    "水城ゆう": {
+      "last_attempt": "2027-01-01T14:04:49Z",
+      "last_ok": "2027-01-01T14:04:49Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:04:49Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水城りあ": {
+      "last_attempt": "2027-01-01T14:04:51Z",
+      "last_ok": "2027-01-01T14:04:51Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:04:51Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水城りの": {
+      "last_attempt": "2027-01-01T14:04:54Z",
+      "last_ok": "2027-01-01T14:04:54Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:04:54Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水城りん": {
+      "last_attempt": "2027-01-01T14:04:56Z",
+      "last_ok": "2027-01-01T14:04:56Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:04:56Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水城アゲハ": {
+      "last_attempt": "2027-01-01T14:04:58Z",
+      "last_ok": "2027-01-01T14:04:58Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:04:58Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水城リオ": {
+      "last_attempt": "2027-01-01T14:05:02Z",
+      "last_ok": "2027-01-01T14:05:02Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:05:02Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水城リノ": {
+      "last_attempt": "2027-01-01T14:05:04Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:05:04Z"
+    },
+    "水奈まい": {
+      "last_attempt": "2027-01-01T14:05:06Z",
+      "last_ok": "2027-01-01T14:05:06Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:05:06Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水奈りか": {
+      "last_attempt": "2027-01-01T14:05:07Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:05:07Z"
+    },
+    "水島えれな": {
+      "last_attempt": "2027-01-01T14:05:09Z",
+      "last_ok": "2027-01-01T14:05:09Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:05:09Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水島さつき": {
+      "last_attempt": "2027-01-01T14:05:10Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:05:10Z"
+    },
+    "水島しのぶ": {
+      "last_attempt": "2027-01-01T14:05:12Z",
+      "last_ok": "2027-01-01T14:05:12Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:05:12Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水島ちあき": {
+      "last_attempt": "2027-01-01T14:05:16Z",
+      "last_ok": "2027-01-01T14:05:16Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:05:16Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水島にな": {
+      "last_attempt": "2027-01-01T14:05:17Z",
+      "last_ok": "2027-01-01T14:05:17Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:05:17Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水島ひとみ": {
+      "last_attempt": "2027-01-01T14:05:19Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:05:19Z"
+    },
+    "水島ゆか": {
+      "last_attempt": "2027-01-01T14:05:20Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:05:20Z"
+    },
+    "水島リリカ": {
+      "last_attempt": "2027-01-01T14:05:22Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:05:22Z"
+    },
+    "水島ルミ": {
+      "last_attempt": "2027-01-01T14:05:25Z",
+      "last_ok": "2027-01-01T14:05:25Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:05:25Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水崎ゆきこ": {
+      "last_attempt": "2027-01-01T14:05:28Z",
+      "last_ok": "2027-01-01T14:05:28Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:05:28Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水嶋あかり": {
+      "last_attempt": "2027-01-01T14:05:29Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:05:29Z"
+    },
+    "水嶋さやか": {
+      "last_attempt": "2027-01-01T14:05:32Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:05:32Z"
+    },
+    "水嶋なな": {
+      "last_attempt": "2027-01-01T14:05:34Z",
+      "last_ok": "2027-01-01T14:05:34Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:05:34Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水嶋ゆずは": {
+      "last_attempt": "2027-01-01T14:05:36Z",
+      "last_ok": "2027-01-01T14:05:36Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:05:36Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水嶋りこ": {
+      "last_attempt": "2027-01-01T14:05:39Z",
+      "last_ok": "2027-01-01T14:05:39Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:05:39Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水嶋ケイ": {
+      "last_attempt": "2027-01-01T14:05:40Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:05:40Z"
+    },
+    "水嶋ヒロミ": {
+      "last_attempt": "2027-01-01T14:05:45Z",
+      "last_ok": "2027-01-01T14:05:45Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:05:45Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水嶋マリア": {
+      "last_attempt": "2027-01-01T14:05:51Z",
+      "last_ok": "2027-01-01T14:05:51Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:05:51Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水嶋ユイ": {
+      "last_attempt": "2027-01-01T14:05:51Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:05:51Z"
+    },
+    "水嶋ユリカ": {
+      "last_attempt": "2027-01-01T14:05:54Z",
+      "last_ok": "2027-01-01T14:05:54Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:05:54Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水川えみり": {
+      "last_attempt": "2027-01-01T14:05:57Z",
+      "last_ok": "2027-01-01T14:05:57Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:05:57Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水川かずは": {
+      "last_attempt": "2027-01-01T14:05:58Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:05:58Z"
+    },
+    "水川すみれ": {
+      "last_attempt": "2027-01-01T14:05:59Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:05:59Z"
+    },
+    "水川ゆうり": {
+      "last_attempt": "2027-01-01T14:06:01Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:06:01Z"
+    },
+    "水川アンナ": {
+      "last_attempt": "2027-01-01T14:06:03Z",
+      "last_ok": "2027-01-01T14:06:03Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:06:03Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水川エミリ": {
+      "last_attempt": "2027-01-01T14:06:05Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:06:05Z"
+    },
+    "水川スミレ?": {
+      "last_attempt": "2027-01-01T14:06:06Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:06:06Z"
+    },
+    "水川レミ": {
+      "last_attempt": "2027-01-01T14:06:08Z",
+      "last_ok": "2027-01-01T14:06:08Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:06:08Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水巻あかり": {
+      "last_attempt": "2027-01-01T14:06:10Z",
+      "last_ok": "2027-01-01T14:06:10Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:06:10Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水希なな": {
+      "last_attempt": "2027-01-01T14:06:11Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:06:11Z"
+    },
+    "水戸あゆ美": {
+      "last_attempt": "2027-01-01T14:06:14Z",
+      "last_ok": "2027-01-01T14:06:14Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:06:14Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水月ゆう": {
+      "last_attempt": "2027-01-01T14:06:16Z",
+      "last_ok": "2027-01-01T14:06:16Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:06:16Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水月りつ": {
+      "last_attempt": "2027-01-01T14:06:18Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:06:18Z"
+    },
+    "水月カノン": {
+      "last_attempt": "2027-01-01T14:06:19Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:06:19Z"
+    },
+    "水木ちとせ": {
+      "last_attempt": "2027-01-01T14:06:20Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:06:20Z"
+    },
+    "水木りりか": {
+      "last_attempt": "2027-01-01T14:06:22Z",
+      "last_ok": "2027-01-01T14:06:22Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:06:22Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水本あんな": {
+      "last_attempt": "2027-01-01T14:06:24Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:06:24Z"
+    },
+    "水来さなえ": {
+      "last_attempt": "2027-01-01T14:06:26Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:06:26Z"
+    },
+    "水森あおい": {
+      "last_attempt": "2027-01-01T14:06:28Z",
+      "last_ok": "2027-01-01T14:06:28Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:06:28Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水森かずは": {
+      "last_attempt": "2027-01-01T14:06:29Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:06:29Z"
+    },
+    "水森かづは": {
+      "last_attempt": "2027-01-01T14:06:32Z",
+      "last_ok": "2027-01-01T14:06:32Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T14:06:32Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "水森さやか": {
+      "last_attempt": "2027-01-01T14:06:33Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T14:06:33Z"
     }
   }
 }
