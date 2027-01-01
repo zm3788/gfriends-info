@@ -31,6 +31,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--limit", type=int, default=0, help="本轮最多处理多少个名字(0=不限)")
     parser.add_argument("--sites", default=",".join(DEFAULT_SITES), help=f"逗号分隔,可选 {','.join(ALL_SITES)}")
     parser.add_argument("--skip-l1", action="store_true", help="sync 时跳过索引刷新")
+    parser.add_argument(
+        "--kana-only",
+        action="store_true",
+        help="只处理名字里有日文假名的记录(给 minnano 这类日文站用,中文译名查不到)",
+    )
     parser.add_argument("--dry-run", action="store_true", help="只打印将要做什么,不写盘")
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
@@ -93,7 +98,13 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command in ("l2", "sync"):
         state = aggregate.State()
-        names = aggregate.due_names(state, args.limit or None)
+        if args.kana_only:
+            # minnano 这类日文站按假名检索,中文译名查不到;先按假名筛,再截数量,
+            # 否则 --limit 40 会被前 40 个中文名占满,一晚上白跑。
+            names = [name for name in aggregate.due_names(state) if aggregate.has_kana(name)]
+            names = names[: args.limit] if args.limit else names
+        else:
+            names = aggregate.due_names(state, args.limit or None)
         payload: dict = {"command": args.command, "sites": sites, "due_names": len(names)}
         if not names:
             print("没有到期的名字,跳过 L2")

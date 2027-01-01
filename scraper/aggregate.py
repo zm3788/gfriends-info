@@ -164,6 +164,11 @@ def sync_l1(verbose: bool = True) -> dict[str, Any]:
     }
 
 
+def has_kana(name: str) -> bool:
+    """名字里是否有日文平假名/片假名。日文站(minnano)按假名检索才有命中。"""
+    return any("\u3040" <= char <= "\u30ff" for char in name)
+
+
 def load_names(limit: int | None = None) -> list[str]:
     """优先名单: ``priority.txt`` 在前,``extra.txt`` 追加;去重保序。"""
     names: list[str] = []

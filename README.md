@@ -303,7 +303,7 @@ L2 是增值服务，按优先级逐步补，不追求一次抓完全部候选�
 | `wikipedia` | 通（zh + ja MediaWiki API） | 主力档案来源，30 个名字里 27–29 个有简介与生日，约 1.5 秒/人 |
 | `wikidata` | 通（`wbsearchentities` + `wbgetentities`） | 30/30 命中，生日、身高、多语别名，秒级 |
 | `javdatabase` | 通（搜索页 20 个 `/idols/` 链接） | 能抓，但站点用罗马字 slug，中文名匹配经常失败，实测 30 个名字 0 命中；故不放进默认站点 |
-| `minnano` | 403 | 带完整浏览器头、先走首页取 cookie 也无效，按数据中心 IP 直接拦；代码保留，需要住宅网络时手动指定 |
+| `minnano` | 本地通（浏览器指纹），CI 403 | 普通 `httpx`/`curl` 在本机会被掐断 TLS 握手（`WinError 10054` / `curl: (35)`），同一台机器用浏览器却能打开——拦的是 TLS 指纹而非 IP。改用 `curl_cffi` 的 `impersonate="chrome"`（`scraper/sources/browser.py`）后首页、搜索页、演员页全部 200，实测 60 个假名里 21 个命中、补出 63 条档案。CI 侧仍按数据中心 IP 拦，故默认不在 CI 跑，只在本地 `--sites minnano --kana-only` |
 | `javdb` | 能连，但 0 条 | 返回 200 却是 Cloudflare 验证页或结构变化，检索不到 `/actors/` 链接；同样保留待手动复核 |
 | `javbus` | 首页能过年龄 cookie，搜索 0 条 | `/searchstar/<名字>` 一律 404（GET/POST 都试过），适配器留着待复核 |
 | `avbase` | SPA | Next.js 前端渲染，服务端拿不到 `/actress/` 链接 |
@@ -500,7 +500,7 @@ GET /v1/avatars/{key}
 - `scraper/sources/minnano.py`、`javdb.py`、`wikipedia.py` 三个适配器。
 - 2027-01-01 在 GitHub Actions 上跑通 `wikipedia`：两轮各 20 个名字，19 有简介与生日、1 个查无此人，约 1.5 秒/人；
   字段带 `field_sources` 归属，`with_profile` 从 0 涨到 38。
-- `minnano` 在 CI 侧一律 403（数据中心 IP），`javdb` 能连上但解析出 0 条，两者都要住宅网络或代理才有意义。
+- `minnano` 在 CI 侧一律 403（数据中心 IP）；本地用浏览器指纹会话可正常抓（见 §6.4），所以它走本地补档案、不进 CI 默认站点。
 - 修掉三个一开始就带着的问题：适配器把网络错误 `except` 掉、`--limit` 先截名单再筛到期（导致固定前 N 人反复跑、后面 3,371 个永远轮不到）、每站每次抓取新建限速器（等于不限速）。
 
 ### 阶段 4：工作流（已跑通）

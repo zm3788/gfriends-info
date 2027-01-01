@@ -1,9 +1,10 @@
 name: Actor sync
 
 # 每 6 小时同步一次: 刷新 gfriends 索引(L1),再按名单补一批档案(L2)。
-# 默认档案站点只有 wikipedia —— CI 实测: minnano 对数据中心 IP 一律 403(带完整浏览器头、
-# 先取首页 cookie 也没用),javdb 能连上但解析出 0 条(Cloudflare 验证页)。两者留在代码里,
-# 需要时用 --sites 手动指定。
+# 默认档案站点 wikipedia + wikidata + javdatabase(CI 实测可达)。minnano 在国内直连会被
+# 掐掉非浏览器的 TLS 指纹,CI 里则按数据中心 IP 拦,所以它只在本地跑:加 --sites minnano
+# 并配 --kana-only(该站按假名检索,中文译名查不到)。javdb 能连上但解析出 0 条(Cloudflare
+# 验证页),javbus 搜索一律 404,两者留在代码里待复核。
 on:
   schedule:
     - cron: "0 */6 * * *"
@@ -27,6 +28,10 @@ on:
         description: "档案站点,逗号分隔: wikipedia,wikidata,javdatabase,javbus,javdb,minnano"
         type: string
         default: "wikipedia,wikidata,javdatabase"
+      kana_only:
+        description: "只处理名字带日文假名的记录(给 minnano 用)"
+        type: boolean
+        default: false
       skip_l1:
         description: "跳过 gfriends 索引刷新"
         type: boolean
@@ -65,7 +70,7 @@ jobs:
       - name: Install dependencies
         run: |
           uv venv --python ${{ env.PYTHON_VERSION }}
-          uv pip install httpx pytest
+          uv pip install httpx pytest curl-cffi
 
       - name: Unit tests
         run: uv run pytest -q
@@ -81,10 +86,12 @@ jobs:
           SITES: ${{ github.event.inputs.sites || 'wikipedia,wikidata,javdatabase' }}
           SKIP_L1: ${{ github.event.inputs.skip_l1 }}
           DRY_RUN: ${{ github.event.inputs.dry_run }}
+          KANA_ONLY: ${{ github.event.inputs.kana_only }}
         run: |
           args="sync --limit ${LIMIT:-400} --sites ${SITES:-wikipedia,wikidata,javdatabase}"
           if [ "${SKIP_L1:-false}" = "true" ]; then args="$args --skip-l1"; fi
           if [ "${DRY_RUN:-false}" = "true" ]; then args="$args --dry-run"; fi
+          if [ "${KANA_ONLY:-false}" = "true" ]; then args="$args --kana-only"; fi
           echo "run: python -m scraper.cli $args"
           uv run python -m scraper.cli $args
 

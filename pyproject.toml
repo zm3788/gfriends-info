@@ -3,7 +3,7 @@ name = "gfriends-info"
 version = "0.1.0"
 description = "独立的演员资料数据服务：抓取、聚合、发布演员资料 JSON"
 requires-python = ">=3.11"
-dependencies = ["httpx>=0.27"]
+dependencies = ["httpx>=0.27", "curl-cffi>=0.7"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]

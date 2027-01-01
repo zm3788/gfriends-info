@@ -1,8 +1,14 @@
 """Minnano 适配器: 生日、身高、三围、罩杯、出生地。
 
-未实测(本机网络到 minnano-av.com 握手即失败),逻辑按站点公开结构写:
-搜索 ``search_result.php?search_scope=actress&search_word=<名字>``,从结果里取演员页
-``actress<ID>.html``,再按表格标签取值。抓不到就返回 ``None``,不猜。
+站点结构: 搜索 ``search_result.php?search_scope=actress&search_word=<名字>``,
+从结果里取演员页 ``actress<ID>.html``,再按标签取值。抓不到就返回 ``None``,不猜。
+
+2027-01-01 起改走浏览器指纹会话(``scraper.sources.browser``): 该站会掐掉
+非浏览器的 TLS 指纹(普通 httpx / curl 握手直接被 RST),换 Chrome 指纹后首页、
+搜索页、演员页都正常,实测能解析出 ``{"birthday": "1998-03-18", "height": 158,
+"bust": 88, "waist": 59, "hip": 91, "cup": "I"}`` 这类完整字段。
+
+注意检索是日文站口径: 假名 / 罗马字名字命中率高,中文译名基本查不到。
 """
 
 from __future__ import annotations
@@ -11,12 +17,12 @@ import re
 from typing import Any
 from urllib.parse import quote
 
-from scraper.sources.base import RateLimiter, SourceError, SourceResult, get_text, make_client
+from scraper.sources.base import RateLimiter, SourceError, SourceResult
+from scraper.sources.browser import BrowserSession
 
 BASE = "https://www.minnano-av.com"
 SEARCH = BASE + "/search_result.php?search_scope=actress&search_word={query}"
 ACTOR_LINK = re.compile(r'href="(actress\d+\.html)"[^>]*>([^<]+)<')
-NUMBER = re.compile(r"(\d{2,3})")
 _HEIGHT = re.compile(r"T\s*(\d{2,3})")
 _BUST = re.compile(r"B\s*(\d{2,3})")
 _WAIST = re.compile(r"W\s*(\d{2,3})")
@@ -25,6 +31,16 @@ _CUP = re.compile(r"([A-K])カップ|カップ\s*([A-K])")
 _BIRTH = re.compile(r"(\d{4})年\s*(\d{1,2})月\s*(\d{1,2})日")
 _BIRTH_ISO = re.compile(r"(\d{4})-(\d{1,2})-(\d{1,2})")
 _PREF = re.compile(r"(?:出身地|出身)[^<]*</[^>]+>\s*<[^>]+>([^<]+)")
+
+_session: BrowserSession | None = None
+
+
+def _shared_session() -> BrowserSession:
+    """一轮抓取共用同一个会话: 复用 cookie,也复用浏览器握手。"""
+    global _session
+    if _session is None:
+        _session = BrowserSession()
+    return _session
 
 
 def _text(html: str) -> str:
@@ -71,20 +87,16 @@ def parse_profile(html: str, url: str) -> SourceResult | None:
 
 async def profile(name: str, limiter: RateLimiter | None = None) -> SourceResult | None:
     limiter = limiter or RateLimiter(1.0)
-    async with make_client() as client:
-        # 先走一趟首页拿会话 cookie。CI 里直连搜索页拿到的是 403,
-        # 大概率是没有会话 + 数据中心 IP 被 WAF 拦;首页能过的话搜索通常也能过。
-        try:
-            await limiter.wait()
-            await get_text(client, BASE + "/")
-        except SourceError:
-            pass
-        await limiter.wait()
-        search_html = await get_text(client, SEARCH.format(query=quote(name)))
-        href = _pick(search_html, name)
-        if not href:
-            return None
-        await limiter.wait()
-        page_url = f"{BASE}/{href}"
-        page = await get_text(client, page_url)
+    session = _shared_session()
+    await limiter.wait()
+    search_html = await session.aget(SEARCH.format(query=quote(name)))
+    href = _pick(search_html, name)
+    if not href:
+        return None
+    await limiter.wait()
+    page_url = f"{BASE}/{href}"
+    page = await session.aget(page_url)
     return parse_profile(page, page_url)
+
+
+__all__ = ["profile", "parse_profile", "SourceError"]
