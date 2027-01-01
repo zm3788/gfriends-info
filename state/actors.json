@@ -13844,6 +13844,89 @@
       "fail_streak": 0,
       "next_due": "2027-01-31T07:49:56Z",
       "fields_hash": "44136fa355b3678a"
+    },
+    "AIKA(一本道・天然むすめ)": {
+      "last_attempt": "2027-01-01T08:52:13Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T08:52:13Z"
+    },
+    "AYA(福永あや)": {
+      "last_attempt": "2027-01-01T08:52:14Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T08:52:14Z"
+    },
+    "Alice(鈴木ありす)": {
+      "last_attempt": "2027-01-01T08:52:15Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T08:52:15Z"
+    },
+    "Arisu(鈴木ありす)": {
+      "last_attempt": "2027-01-01T08:52:16Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T08:52:16Z"
+    },
+    "COCONA(ココナ)": {
+      "last_attempt": "2027-01-01T08:52:17Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T08:52:17Z"
+    },
+    "EMIRU(早希なつみ、水姫麗奈、松下美里)": {
+      "last_attempt": "2027-01-01T08:53:04Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T08:53:04Z"
+    },
+    "ERIKA(モカ、MOKA)": {
+      "last_attempt": "2027-01-01T08:53:06Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T08:53:06Z"
+    },
+    "Eちゃん": {
+      "last_attempt": "2027-01-01T08:53:08Z",
+      "last_ok": "2027-01-01T08:53:08Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T08:53:08Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "JESSIE・VARD": {
+      "last_attempt": "2027-01-01T08:53:09Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T08:53:09Z"
+    },
+    "KINGレイナ": {
+      "last_attempt": "2027-01-01T08:53:13Z",
+      "last_ok": "2027-01-01T08:53:13Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T08:53:13Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "S.Yちゃん": {
+      "last_attempt": "2027-01-01T08:53:41Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T08:53:41Z"
+    },
+    "’☆カレン☆’": {
+      "last_attempt": "2027-01-01T08:53:41Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T08:53:41Z"
+    },
+    "♡みるく♡": {
+      "last_attempt": "2027-01-01T08:53:42Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-08T08:53:42Z"
+    },
+    "あい": {
+      "last_attempt": "2027-01-01T08:53:45Z",
+      "last_ok": "2027-01-01T08:53:45Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T08:53:45Z",
+      "fields_hash": "44136fa355b3678a"
+    },
+    "あいか": {
+      "last_attempt": "2027-01-01T08:53:48Z",
+      "last_ok": "2027-01-01T08:53:48Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-31T08:53:48Z",
+      "fields_hash": "44136fa355b3678a"
     }
   }
 }
