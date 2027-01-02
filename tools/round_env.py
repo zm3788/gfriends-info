@@ -18,7 +18,8 @@ import sys
 from typing import Mapping
 
 #: 每条 cron 的定义。改 cron 值时必须同步这里 —— 两边对不上就等于没生效
-ROMAN_CRON = "40 3 * * *"
+#: 罗马字轮现在是临时的 "55 11"（只为立刻验一次），验完改回 "40 3 * * *"。
+ROMAN_CRON = "55 11 * * *"
 MAIN_CRON = "10 */6 * * *"
 
 ROMAN_SITES = "javdatabase"
