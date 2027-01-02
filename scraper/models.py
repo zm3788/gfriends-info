@@ -88,7 +88,10 @@ def make_record(
     display = normalize_name(name)
     record: dict[str, Any] = {"key": key_of(display), "name": display}
     if aliases:
-        record["aliases"] = [alias for alias in dict.fromkeys(normalize_name(a) for a in aliases) if alias and alias != display]
+        # 先收回基本名: gfriends 的同名文件会带图片序号(``某甲-131.jpg``),那不是别名。
+        # 别名条数不设上限,但"归一后等于自己"的写法一律不留。
+        cleaned = [base_name(normalize_name(alias)) for alias in aliases]
+        record["aliases"] = [alias for alias in dict.fromkeys(cleaned) if alias and alias != display and alias != record["key"]]
     if image_urls:
         record["image_urls"] = list(dict.fromkeys(image_urls))
     for field, value in (fields or {}).items():

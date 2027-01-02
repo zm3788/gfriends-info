@@ -93,3 +93,31 @@ def test_stale_or_malformed_conflicts_are_rejected():
     errors = []
     validate_item(bad, errors)
     assert any("不在可冲突字段集里" in message for message in errors)
+
+
+def test_numeric_image_suffix_is_not_an_alias():
+    """gfriends 同名文件的图片序号(某甲-131)不是别名; 别名条数本身不设上限。"""
+    record = make_record("某甲", "gfriends", aliases=["某甲-131", "某甲-1", "某甲（別名）", "別名乙"])
+    # NFKC 会把全角括号收成半角, 这是别名的既定归一方式
+    assert record["aliases"] == ["某甲(別名)", "別名乙"]
+
+
+def test_clean_aliases_keeps_real_aliases_and_drops_noise():
+    from tools.normalize_aliases import clean_aliases
+
+    item = {
+        "key": "某甲",
+        "name": "某甲",
+        "aliases": ["某甲-1", "某甲-2", "某甲", "alias/b", "alias/b", "alias/c"],
+    }
+    fresh, dropped = clean_aliases(item)
+    assert dropped == 4  # 两个序号 + 自己 + 重复项
+    assert fresh["aliases"] == ["alias/b", "alias/c"]
+
+
+def test_clean_aliases_drops_field_when_nothing_left():
+    from tools.normalize_aliases import clean_aliases
+
+    fresh, dropped = clean_aliases({"key": "某甲", "name": "某甲", "aliases": ["某甲-7"]})
+    assert dropped == 1
+    assert "aliases" not in fresh

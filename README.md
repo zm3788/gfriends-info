@@ -201,8 +201,8 @@ gfriends-info/
 | 分片 | 48 片 |
 | `stats.with_profile` | 10,449（32.0%） |
 | `stats.with_avatar` | 32,555 |
-| `stats.with_alias` | 9,996 |
-| `updated_at` | `2027-01-01T17:25:33Z` |
+| `stats.with_alias` | 9,792 |
+| `updated_at` | `2027-01-02T07:18:42Z` |
 
 `with_profile` = 至少填了一个档案字段（生日 / 身高三围 / 出生地 / 简介）的记录数；`with_avatar` = 有 `image_urls`；`with_alias` = 有别名。剩下的 22,253 条只有身份与头像，就是扩面池（§6.3）。体积、单片大小与下载量见 §5.4。
 
@@ -212,7 +212,7 @@ gfriends-info/
 |---|---|---|---|---|
 | `key` | string | 稳定键，分片用；生成后不再改 | 32,702 | 100.0% |
 | `name` | string | 当前展示名，允许后续修正 | 32,702 | 100.0% |
-| `aliases` | string[] | 别名，不含 `name` | 9,996 | 30.6% |
+| `aliases` | string[] | 别名，不含 `name` | 9,792 | 29.9% |
 | `gender` | string | `female` / `male` / `unknown`，缺省不写 | 0 | 0.0% |
 | `birthday` | string | `YYYY-MM-DD` | 8,238 | 25.2% |
 | `birthplace` | string | 出生地 | 4,129 | 12.6% |
@@ -235,7 +235,7 @@ gfriends-info/
 
 - 空字段省略，不写 `null`。
 - `key` 是身份，`name` 是展示名；改名时保留 `key`，旧名并入 `aliases`。
-- `aliases` 永远取并集，不因某次抓取失败而删除。
+- `aliases` 永远取并集，不因某次抓取失败而删除；条数不设上限，但**别名先归一到基本名**，图片序号写法（`某甲-131`）不算别名 —— gfriends 的同名文件会带序号，早先整包塞进别名，`吉高寧々` 一条挂了 988 个（2027-01-02 已清，见 §6.5 与 `tools/normalize_aliases.py`）。
 - 不发布 `raw` 站点快照。
 - 头像只存 URL；gfriends 图片优先写 jsDelivr 地址，raw GitHub 作备用。
 - `provider_ids` 用于同名演员消歧。
@@ -265,10 +265,10 @@ gfriends-info/
 | 项 | 实测值 |
 |---|---|
 | 分片 | 48 片，每片 611–734 条 |
-| raw 总计 | 23,766,909 B ≈ 22.7 MiB |
-| 单片 raw | 435,803 – 535,317 B（约 426–523 KiB） |
-| 48 片 gzip 合计 | 2,374,122 B ≈ 2.3 MiB |
-| `index.json` | 6,363 B |
+| raw 总计 | 23,736,450 B ≈ 22.6 MiB |
+| 单片 raw | 435,534 – 534,308 B（约 425–522 KiB） |
+| 48 片 gzip 合计 | 2,367,535 B ≈ 2.3 MiB |
+| `index.json` | 6,364 B |
 
 说明：
 

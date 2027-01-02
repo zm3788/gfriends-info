@@ -87,7 +87,7 @@ def records_from_filetree(data: dict[str, Any], verbose: bool = False) -> list[d
         # 展示名取"去掉编号后缀后"的最短写法: 只有 `-1` 变体的演员不会把编号显示成名字
         display = min(variants, key=lambda value: (len(base_name(value)), len(value), value))
         display = base_name(display)
-        aliases = sorted({variant for variant in variants if variant != display})
+        aliases = sorted({base_name(variant) for variant in variants if base_name(variant) != display})
         images: list[str] = []
         sources: list[str] = []
         provider = ""
