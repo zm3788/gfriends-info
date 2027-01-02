@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import json
+import time
+from types import SimpleNamespace
 
 from scraper import aggregate
 from scraper.sources import wikipedia
@@ -81,3 +83,53 @@ def test_due_names_puts_retried_people_behind_untried(tmp_path):
 
     picked = aggregate.due_names(state, names=["甲", "乙", "丙"])
     assert picked == ["乙", "甲", "丙"]
+
+
+def _bind_sync(monkeypatch, tmp_path):
+    """把 sync_l2 的落盘与状态都指到临时目录,别碰真数据。"""
+    real_state = aggregate.State
+    monkeypatch.setattr(aggregate, "existing_records", lambda: {})
+    monkeypatch.setattr(aggregate, "State", lambda: real_state(state_dir=tmp_path))
+    packed: list[list[dict]] = []
+    monkeypatch.setattr(
+        aggregate.actors_store,
+        "pack",
+        lambda records: packed.append(records) or {"total": len(records), "shards_written": 0},
+    )
+    return packed
+
+
+def _slow_source(delay: float, hits: dict | None = None):
+    async def profile(name, limiter=None, hints=()):
+        await asyncio.sleep(delay)
+        return (hits or {}).get(name)
+
+    return SimpleNamespace(profile=profile)
+
+
+def test_sync_l2_fetches_sites_concurrently(monkeypatch, tmp_path):
+    """各站域名与限速器都独立,串行 await 等于把每人耗时原样叠加。"""
+    _bind_sync(monkeypatch, tmp_path)
+    monkeypatch.setattr(aggregate.sources, "slow", _slow_source(0.06), raising=False)
+    monkeypatch.setattr(aggregate.sources, "slow2", _slow_source(0.06), raising=False)
+    monkeypatch.setattr(aggregate.sources, "slow3", _slow_source(0.06), raising=False)
+
+    started = time.monotonic()
+    asyncio.run(aggregate.sync_l2(["某甲"], ["slow", "slow2", "slow3"], verbose=False))
+    elapsed = time.monotonic() - started
+    # 串行是 0.18 秒起; 并发应接近单个 0.06 秒
+    assert elapsed < 0.14, f"三站没有并发: {elapsed:.3f}s"
+
+
+def test_sync_l2_stops_at_budget_and_still_packs(monkeypatch, tmp_path):
+    """被 CI 的 timeout 杀掉会整轮白跑; 预算到点必须收尾写盘。"""
+    packed = _bind_sync(monkeypatch, tmp_path)
+    monkeypatch.setattr(aggregate.sources, "slow", _slow_source(0.03), raising=False)
+    names = [f"演员{i}" for i in range(8)]
+
+    stats = asyncio.run(
+        aggregate.sync_l2(names, ["slow"], verbose=False, budget_seconds=0.05)
+    )
+    assert stats["budget_exhausted"] is True
+    assert stats["skipped"] < len(names)  # 没把 8 个都跑完
+    assert packed, "收尾时仍然要写盘"

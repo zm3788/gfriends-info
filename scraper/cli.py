@@ -48,6 +48,12 @@ def main(argv: list[str] | None = None) -> int:
         default=aggregate.MAX_ALIAS_QUERIES,
         help="主名查不到时最多再用几个别名当检索词(0=只查主名)",
     )
+    parser.add_argument(
+        "--budget-min",
+        type=float,
+        default=0,
+        help="整轮时间预算(分钟); 到点就收尾写盘, 0=不限。CI 里要比 job 的 timeout-minutes 早收",
+    )
     parser.add_argument("--dry-run", action="store_true", help="只打印将要做什么,不写盘")
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
@@ -143,7 +149,13 @@ def main(argv: list[str] | None = None) -> int:
             print("没有到期的名字,跳过 L2")
         else:
             result = asyncio.run(
-                aggregate.sync_l2(names, sites, verbose=verbose, alias_limit=args.alias_queries)
+                aggregate.sync_l2(
+                    names,
+                    sites,
+                    verbose=verbose,
+                    alias_limit=args.alias_queries,
+                    budget_seconds=args.budget_min * 60 if args.budget_min else None,
+                )
             )
             _print(result)
             payload["l2"] = {key: value for key, value in result.items() if key != "errors"}

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import re
@@ -160,8 +161,6 @@ def existing_records() -> dict[str, dict[str, Any]]:
 
 
 def sync_l1(verbose: bool = True) -> dict[str, Any]:
-    import asyncio
-
     started = time.monotonic()
     tree = asyncio.run(sources.gfriends.fetch_filetree(verbose=verbose))
     fresh = sources.gfriends.records_from_filetree(tree, verbose=verbose)
@@ -402,12 +401,20 @@ async def sync_l2(
     sites: list[str],
     verbose: bool = True,
     alias_limit: int = MAX_ALIAS_QUERIES,
+    budget_seconds: float | None = None,
 ) -> dict[str, Any]:
     """按名单逐人抓档案;每人多站点结果按优先级合并,最后整轮写盘。
 
     检索词的用法: **主名先查**,主名在本轮所有站点都查不到时,再拿别名(同一个人换
     写法,常见的是旧芸名)当检索词补一到两次。只对"档案还缺关键项"的人这么做(见
     :func:`needs_more`)—— 生日、身高、三围全齐的人再追问别名只是白花时间。
+
+    站点之间**并发**抓: 各站域名与限速器都独立,串行 await 等于把每人 4–6 秒的耗时
+    原样叠加。人之间仍然串行,这样每站的限速器节奏不变。
+
+    ``budget_seconds`` 给整轮设时间预算: 到点就收尾并照常写盘。整轮只有最后一次
+    ``pack()``,若被 CI 的 ``timeout-minutes`` 直接杀掉,抓到的全丢 —— 预算要比
+    job 超时早一点,把"已抓到的先存下来"这件事做实。
     """
     started = time.monotonic()
     state = State()
@@ -426,7 +433,11 @@ async def sync_l2(
         "sites_detail": {site: {"record": 0, "none": 0, "error": 0, "breaker": 0} for site in sites},
         "errors": [],
     }
+    deadline = started + budget_seconds if budget_seconds else None
     for order, name in enumerate(names, start=1):
+        if deadline is not None and time.monotonic() > deadline:
+            stats["budget_exhausted"] = True
+            break
         if not state.due(name):
             stats["skipped"] += 1
             continue
@@ -440,8 +451,10 @@ async def sync_l2(
             if query_index:
                 stats["alias_attempts"] += 1
             query_results: list[dict[str, Any]] = []
-            for site in sites:
-                record, error, status = await _profile_one(query, site, state, limiters[site], hints)
+            outcomes = await asyncio.gather(
+                *(_profile_one(query, site, state, limiters[site], hints) for site in sites)
+            )
+            for site, (record, error, status) in zip(sites, outcomes):
                 stats["sites_detail"][site][status] += 1
                 answered_any = answered_any or status in ("record", "none")
                 if error:
@@ -478,6 +491,13 @@ async def sync_l2(
             print(f"  L2 进度 {order}/{len(names)} 新增 {stats['filled']} 更新 {stats['updated']}")
     index = actors_store.pack(list(records.values()))
     state.save()
-    stats.update({"stage": "l2", "total": index["total"], "seconds": round(time.monotonic() - started, 1)})
+    stats.update(
+        {
+            "stage": "l2",
+            "total": index["total"],
+            "shards_written": index.get("shards_written"),
+            "seconds": round(time.monotonic() - started, 1),
+        }
+    )
     stats["errors"] = stats["errors"][:20]
     return stats

@@ -81,12 +81,15 @@ jobs:
         if: env.PROBE_SITES == ''
         env:
           LIMIT: ${{ github.event.inputs.limit || (github.event_name == 'push' && '30' || '400') }}
+          # 比 job 的 timeout-minutes(45) 早收: 到点收尾还能把抓到的写盘提交,
+          # 被 timeout 直接杀掉则整轮白跑
+          BUDGET_MIN: "32"
           SITES: ${{ github.event.inputs.sites || 'wikipedia,wikidata' }}
           SKIP_L1: ${{ github.event.inputs.skip_l1 }}
           DRY_RUN: ${{ github.event.inputs.dry_run }}
           KANA_ONLY: ${{ github.event.inputs.kana_only }}
         run: |
-          args="sync --limit ${LIMIT:-400} --sites ${SITES:-wikipedia,wikidata}"
+          args="sync --limit ${LIMIT:-400} --sites ${SITES:-wikipedia,wikidata} --budget-min ${BUDGET_MIN:-32}"
           if [ "${SKIP_L1:-false}" = "true" ]; then args="$args --skip-l1"; fi
           if [ "${DRY_RUN:-false}" = "true" ]; then args="$args --dry-run"; fi
           if [ "${KANA_ONLY:-false}" = "true" ]; then args="$args --kana-only"; fi
