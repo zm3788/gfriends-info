@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import asyncio
 import os
+import re
 import time
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -37,7 +39,31 @@ class SourceError(RuntimeError):
     """单个站点失败: 网络、反爬、解析不到,都归到这里,由上层熔断。"""
 
 
-def name_matches(label: str, name: str, hints: "tuple[str, ...] | list[str]" = ()) -> str | None:
+def _latin_tokens(text: str) -> tuple[str, ...] | None:
+    """把"纯拉丁名字"切成 token;含汉字/假名或数字的一律返回 ``None``。
+
+    重音先折掉(``Shôko`` → ``shoko``):gfriends 的文件名带长音符号,源站常写成平式,
+    不折就等于同一人被当成两个人。
+    """
+    folded = unicodedata.normalize("NFKD", text.strip().casefold())
+    folded = "".join(ch for ch in folded if not unicodedata.combining(ch))
+    folded = folded.replace("-", " ").replace("\u2010", " ").replace("'", " ")
+    tokens = [tok for tok in re.split(r"[\s.]+", folded) if tok]
+    if not tokens or len(tokens) > 4:
+        return None
+    for tok in tokens:
+        if not all("a" <= ch <= "z" for ch in tok):
+            return None
+    return tuple(tokens)
+
+
+def name_matches(
+    label: str,
+    name: str,
+    hints: "tuple[str, ...] | list[str]" = (),
+    *,
+    latin_order_free: bool = False,
+) -> str | None:
     """搜索结果里的一行名字是否就是目标本人;命中就返回对上的那个写法。
 
     只认"互相包含": ``name in label or label in name``。主名对不上时再拿别名试 ——
@@ -45,13 +71,25 @@ def name_matches(label: str, name: str, hints: "tuple[str, ...] | list[str]" = (
 
     用法约定: 所有适配器的 ``profile`` 都接受可选 ``hints``(别名列表)。能按列表文字
     挑结果的站(minnano、javdatabase、javdb)用它提高命中;**不额外发请求**,只是匹配时多看几个写法。
+
+    ``latin_order_free``: 罗马字站(如 javdatabase)把名字写成"名 姓",而 gfriends 的文件名
+    是"姓 名" —— 两边互相都不包含,单靠上面的规则会把人全判成"查无此人"
+    (2027-01-02 实测 30 个双词罗马字名只中 1 个,命中的还是唯一的单词名)。打开后,
+    两个都是 2–4 个纯拉丁 token 时按 **token 集合完全相等** 判命中。只给这类站开:
+    汉字/假名仍走原来的包含规则,不会被放宽。
     """
     label = (label or "").strip()
     if not label:
         return None
     for candidate in (name, *hints):
-        if candidate and (candidate in label or label in candidate):
+        if not candidate:
+            continue
+        if candidate in label or label in candidate:
             return candidate
+        if latin_order_free:
+            left, right = _latin_tokens(label), _latin_tokens(candidate)
+            if left and right and len(left) == len(right) and set(left) == set(right):
+                return candidate
     return None
 
 

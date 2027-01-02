@@ -20,11 +20,15 @@ TAGS = re.compile(r"<[^>]+>")
 
 
 def _pick(html: str, name: str, hints: "tuple[str, ...] | list[str]" = ()) -> str | None:
-    """本站 slug 是罗马字,中文/日文名对不上;别名(hints)常是拉丁写法,能救回来一批。"""
+    """本站 slug 是罗马字,中文/日文名对不上;别名(hints)常是拉丁写法,能救回来一批。
+
+    ``latin_order_free``: 本站写"名 姓"(`Yua Mikami`),而数据里是"姓 名"(`Akane Haruna`),
+    不放宽词序等于把双词名字全判成查无此人(2027-01-02 实测 30 个里只中 1 个单词名)。
+    """
     fallback: str | None = None
     for href, text in LINK.findall(html):
         label = TAGS.sub(" ", text).strip()
-        matched = name_matches(label, name, hints)
+        matched = name_matches(label, name, hints, latin_order_free=True)
         if not matched:
             continue
         if matched == name:

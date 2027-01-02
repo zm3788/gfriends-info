@@ -336,8 +336,23 @@ CI 里 `minnano` 一直是 403，而本机 `--sites minnano --kana-only` 跑成�
 | 详情抽取 | `detail_index: 1`，193,923 B → `height 159 / bust 85 / waist 57 / hip 88 / cup G` |
 
 结论：站点在 CI 里可用，罗马字搜索能命中，三围/罩杯抽得到；中文名确实不行。
-词序风险因此下调 —— 该站的链接文字就是"名 姓"顺序，`name_matches()` 的"互相包含"能对上。
-下一步才是真命中率：`sites=javdatabase, script=roman, limit=30, skip_l1=true`，看 `sites_detail.javdatabase` 的 `record/none` 比例。
+不过"词序一致"这条结论是假的（见下一条实测）。
+
+**2027-01-02 罗马字桶真实批次（`sites=javdatabase script=roman limit=30 skip_l1`，run 53277760089）**：
+
+| 指标 | 值 |
+| --- | --- |
+| `sites_detail.javdatabase` | `record 1 / none 29 / error 0 / breaker 0` |
+| 命中 | 只有 `Ami`（单词名，不涉词序）→ `156 / 83-56-85 / C`，`provider_id: ami` |
+| 落空的 29 个 | 清一色双 token、姓在前：`Akane Haruna`、`Akimoto Mai`、`Akase Shoko`、`Akina IMAI`… |
+
+诊断：站上链接文字是"名 姓"，数据是"姓 名"，`name_matches()` 的"互相包含"两边都不成立
+→ 页面其实搜得到，但被判成查无此人。单 token 名（`Ami`）不受影响，所以恰好中一个。
+
+修法（同日落地）：`name_matches(..., latin_order_free=True)`，只有 `javdatabase._pick` 打开。
+两侧都是 2–4 个纯拉丁 token 时按 token 集合相等判命中，折重音、忽略大小写；
+汉字/假名路径不动（`三上悠亜` 与 `悠亜三上` 仍不算同一人）。测试 `tests/test_name_matches.py` 8 例。
+实测同批 30 个的复查结果见本节末尾。
 
 ## 2027-01-02 `image_urls` 主地址改 raw GitHub（原 jsDelivr）
 
