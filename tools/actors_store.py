@@ -59,8 +59,19 @@ def _dumps(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 
 
-def _atomic_write(path: Path, text: str) -> None:
-    """先写同目录临时文件再原子改名,避免中途被杀留下半截文件。"""
+def _atomic_write(path: Path, text: str, skip_if_same: bool = False) -> bool:
+    """先写同目录临时文件再原子改名,避免中途被杀留下半截文件;返回是否真的写了。
+
+    ``skip_if_same``: 内容与已有文件逐字节相同时直接跳过。每轮抓几十个人却重写全部
+    48 片(22.7 MiB)纯属白花 IO,而内容没变的片本来也不会进 git diff。
+    """
+    payload = text.encode("utf-8")
+    if skip_if_same and path.exists():
+        try:
+            if path.read_bytes() == payload:
+                return False
+        except OSError:
+            pass
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=path.name + ".", suffix=".tmp")
     try:
@@ -70,6 +81,7 @@ def _atomic_write(path: Path, text: str) -> None:
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
         raise
+    return True
 
 
 def _stats_of(items: list[dict[str, Any]]) -> dict[str, int]:
@@ -110,11 +122,13 @@ def pack(
         group.sort(key=lambda item: item["key"])
 
     written: list[dict[str, Any]] = []
+    changed = 0
     for order, group in enumerate(shards):
         name = shard_name(order)
         text = _dumps({"items": group})
         raw = text.encode("utf-8")
-        _atomic_write(data_dir / name, text)
+        if _atomic_write(data_dir / name, text, skip_if_same=True):
+            changed += 1
         written.append(
             {
                 "name": name,
@@ -134,6 +148,8 @@ def pack(
         "total": len(items),
         "count": sum(entry["count"] for entry in written),
         "stats": _stats_of(items),
+        #: 本轮真正落盘的片数: 内容没变的片会跳过, 便于看"这轮到底动了多少"
+        "shards_written": changed,
         "shards": written,
     }
     _atomic_write(index_path(data_dir), _dumps(index) + "\n")

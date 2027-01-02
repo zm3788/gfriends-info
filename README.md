@@ -148,6 +148,7 @@ gfriends-info/
 - `bucket = FNV-1a32(key) % shard_count`
 - 每片只有 `{"items":[...]}`
 - 每片 `items` 按 `key` 排序，减少 Git diff
+- **只写内容变了的片**：`pack()` 逐片算好字节后与磁盘上的旧文件逐字节比较，相同就跳过（`index.json` 的 `shards_written` 记本轮真正落盘几片）。一轮只补几十个人时，48 片里通常只有几片变，其余不再重写 20 多 MB
 - 写入顺序：分片 → 状态 → 最后 `index.json`
 - `index.json` 是数据更新的提交点
 - 分片数变更会重排所有 key；客户端不要写死 48，按 `index.json` 的 `shard_count` 计算
@@ -167,6 +168,7 @@ gfriends-info/
     "with_avatar": 0,
     "with_alias": 0
   },
+  "shards_written": 3,
   "shards": [
     {
       "name": "shard-00.json",

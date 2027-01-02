@@ -122,10 +122,29 @@ def test_index_json_is_last_write(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     order: list[str] = []
     original = actors_store._atomic_write
 
-    def spy(path: Path, text: str) -> None:
+    def spy(path: Path, text: str, skip_if_same: bool = False) -> bool:
         order.append(Path(path).name)
-        original(path, text)
+        return original(path, text, skip_if_same=skip_if_same)
 
     monkeypatch.setattr(actors_store, "_atomic_write", spy)
     actors_store.pack([_record("演员")], tmp_path)
     assert order[-1] == "index.json"
+
+
+def test_pack_skips_shards_whose_bytes_are_unchanged(tmp_path: Path) -> None:
+    """每轮只动几个人却重写全部 48 片是纯白花的 IO;内容没变的片必须跳过。"""
+    items = [_record(f"演员{index:04d}") for index in range(60)]
+    first = actors_store.pack(items, tmp_path)
+    assert first["shards_written"] == actors_store.DEFAULT_SHARD_COUNT
+
+    marks = {path.name: path.stat().st_mtime_ns for path in tmp_path.glob("shard-*.json")}
+    second = actors_store.pack(items, tmp_path)
+    assert second["shards_written"] == 0
+    assert {path.name: path.stat().st_mtime_ns for path in tmp_path.glob("shard-*.json")} == marks
+
+    # 改一条记录: 只有它落到的那一片该被重写
+    items[0] = _record(items[0]["key"], fields={"height": 158})
+    third = actors_store.pack(items, tmp_path)
+    assert third["shards_written"] == 1
+    back = {item["key"]: item for item in actors_store.unpack(tmp_path)}
+    assert back[items[0]["key"]]["height"] == 158
