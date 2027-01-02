@@ -2,19 +2,20 @@ name: Actor sync
 
 # 2027-01-02 恢复定时: 每 6 小时一轮,自动抓 wikipedia/wikidata,并顺带跑心跳保住 schedule。
 # cron 用「整点后第 10 分钟」错开高峰,不用随机 sleep。手动 workflow_dispatch 始终可用。
-# push 触发仍停用: 远端机器人与本地补档案会同时写 data/ 抢提交。
+# push 触发: 只在改抓取代码(tools / scraper / tests / pyproject / 本文件)时跑 30 个名字做快速验证;
+# 路径里没有 data/,所以数据提交和文档提交都不会自触发,不会形成环。
 # 想临时停掉定时,把下面 schedule 两行注释掉即可。
 on:
   schedule:
     - cron: "10 */6 * * *"
-  # push:
-  #   branches: [main]
-  #   paths:
-  #     - ".github/workflows/actor-sync.yml"
-  #     - "scraper/**"
-  #     - "tools/**"
-  #     - "tests/**"
-  #     - "pyproject.toml"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/actor-sync.yml"
+      - "scraper/**"
+      - "tools/**"
+      - "tests/**"
+      - "pyproject.toml"
   workflow_dispatch:
     inputs:
       limit:

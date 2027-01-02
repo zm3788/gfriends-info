@@ -128,7 +128,7 @@ function fnv1a32(text) {
 扩面池 = 本目录里任一档案字段都为空的 key，复核池 = 已有档案的 key（`next_due` 30 天）。
 所以**想看还差多少人、下一轮会抓谁，看这里就够了**，不用去翻 seed 名单。
 
-数据是谁写的：Actions 每 6 小时自动跑一轮 `wikipedia,wikidata` 并提交，也可手动 dispatch（`push` 触发仍停用）；`minnano` 只能在本机跑
+数据是谁写的：Actions 每 6 小时自动跑一轮 `wikipedia,wikidata` 并提交，也可手动 dispatch（改抓取代码时 `push` 触发跑 30 个名字）；`minnano` 只能在本机跑
 （`python -m scraper.cli l2 --sites minnano --kana-only --limit N`，默认 `--pool data`），跑完同样落到这里再提交。
 两条路都经 `tools/actors_store.pack()` 写盘，所以格式完全一致。
 

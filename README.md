@@ -417,7 +417,7 @@ python -m tools.sync_readme_stats --check  # 只检查
 
 - **定时开启**：`schedule: '10 */6 * * *'`（UTC 整点后第 10 分钟，即北京时间 02:10 / 08:10 / 14:10 / 20:10），一轮 `--limit 400`、站点 `wikipedia,wikidata`。固定分钟偏移错开整点高峰，不用随机 `sleep`。
 - 定时轮顺带跑心跳（§7.2）：数据长时间没变化时靠它产生一次提交，避免公开仓 60 天无活动被停 `schedule`。
-- **`push` 触发仍停用**：远端机器人与本地补档案会同时写 `data/` 抢提交，本地批量跑时尤其明显。要恢复就把 workflow 里注释掉的 `push` 段（`scraper/**`、`tools/**`、`tests/**`、`pyproject.toml`、workflow 自身改动时跑 30 个名字）放回 `on:`。
+- **`push` 触发也开着（2027-01-02 放开）**：只在改抓取代码时跑一轮小批量验收 —— `scraper/**`、`tools/**`、`tests/**`、`pyproject.toml`、workflow 自身，`--limit 30`。路径里**没有 `data/`**，所以数据提交与文档提交不会自触发，不会形成循环；本地不再跑批量补档案之后，原先「两边抢 `data/` 提交」的顾虑也就不存在了。
 - 想临时停掉定时，把 `schedule` 两行注释掉即可，`workflow_dispatch` 不受影响。
 - `workflow_dispatch` 手动指定 `limit`、`sites`、`skip_l1`、`dry_run`、`kana_only`；默认 `limit=400`、`sites=wikipedia,wikidata`。
 - 探针：把 `env.PROBE_SITES` 临时填成站点名，这一轮只跑 `probe`、不做同步（结果写 `state/last_run.json`）。
@@ -562,8 +562,8 @@ GET /v1/avatars/{key}
 
 ### 阶段 4：工作流（已跑通）
 
-- `.github/workflows/actor-sync.yml`：单测 → 同步 → 校验 → 心跳 → 有变化才提交；`schedule` 2027-01-01 停过、**2027-01-02 恢复（每 6 小时一轮）**，`push` 触发仍停用，`workflow_dispatch` 一直可用（见 §7 触发）。
-- 默认 `--limit 400`、站点 `wikipedia,wikidata`（约 10 分钟）；push 触发原设计的 30 个名字小批量随 push 触发一起停用。
+- `.github/workflows/actor-sync.yml`：单测 → 同步 → 校验 → 心跳 → 有变化才提交；`schedule` 2027-01-01 停过、**2027-01-02 恢复（每 6 小时一轮）**，`push` 触发同日放开（改抓取代码时跑 30 个名字），`workflow_dispatch` 一直可用（见 §7 触发）。
+- 默认 `--limit 400`、站点 `wikipedia,wikidata`（约 10 分钟）；`push` 触发走 `--limit 30` 的小批量验收。
 - `state/actors.json`（每人抓取状态与 7 天复议）、`state/sites.json`（连续 3 次失败才熔断，退避 1h/6h/24h/7d）、`state/heartbeat.json`（闲置 30 天才写）。
 - `state/last_run.json`：每轮结果与站点健康度。Actions 运行日志需要授权才能下载，所以诊断信息跟着数据一起提交，raw 上可直接看。
 - 提交步骤用 `git push origin HEAD:main` 并在失败时 `git fetch origin main` 后 rebase（早期用裸 `git push` + `git pull --rebase`，在游离 HEAD 下重试三次即失败，曾丢掉一整轮抓取结果）。
@@ -601,7 +601,7 @@ GET /v1/avatars/{key}
 3. 默认档案站点为 `wikipedia, wikidata`；`minnano` 走本地补；其余站点保留代码、不默认启用。
 4. 数据形态 `schema 1` + `fnv1a32-mod` + 48 片，客户端按 `index.json` 读 `shard_count`，不写死 48。
 5. **`priority.txt` 只是建库初期的一次性种子，不是常驻抓取队列**（2027-01-01 拍板）。抓完即退休，工作池改为从已发布数据派生（§6.3）。
-6. **Actions 定时：停过又恢复**。2027-01-01 曾把定时与 `push` 触发全停、改成本地每批 100 个跑；2027-01-02 恢复定时（每 6 小时一轮、整点后第 10 分钟、自动补心跳），`push` 触发仍停用 —— 本地批量跑与远端同时写 `data/` 会抢提交，这个冲突没解决前不放 `push`。
+6. **Actions 触发：停过又全部恢复**。2027-01-01 曾把定时与 `push` 触发全停、改成本地每批 100 个跑；2027-01-02 本地不再跑批量、冲突消失后，恢复定时（每 6 小时一轮、整点后第 10 分钟、自动补心跳），并放开 `push` 触发（只认抓取代码路径，跑 30 个名字，`data/` 不在路径里所以不会自触发）。
 7. **每次进度反馈由用户主动问，不挂定时主动汇报**（2027-01-02 拍板）。
 
 ### 待拍板
