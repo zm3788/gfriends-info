@@ -1,38 +1,47 @@
 {
-  "at": "2027-01-02T08:14:51Z",
+  "at": "2027-01-02T08:53:56Z",
   "command": "sync",
   "sites": [
     "wikipedia",
     "wikidata"
   ],
   "pool_source": "data",
-  "pool_expand": 22253,
-  "pool_refresh": 10449,
+  "pool_expand": 22227,
+  "pool_refresh": 10475,
+  "pool_scripts": "all",
+  "pool_sizes": {
+    "kana": 14740,
+    "kanji": 14396,
+    "roman": 3004,
+    "mix": 6,
+    "other": 1,
+    "noise": 555
+  },
   "due_names": 30,
   "alias_queries": 2,
   "l2": {
     "names": 30,
     "filled": 0,
-    "updated": 26,
-    "miss": 4,
-    "skipped": 4,
+    "updated": 6,
+    "miss": 24,
+    "skipped": 24,
     "site_outage": 0,
     "site_failures": 0,
     "alias_attempts": 0,
     "alias_hits": 0,
     "crashed": 0,
-    "dropped_values": 2,
+    "dropped_values": 0,
     "sites_detail": {
       "wikipedia": {
-        "record": 23,
-        "none": 7,
+        "record": 1,
+        "none": 29,
         "error": 0,
         "breaker": 0,
         "crashed": 0
       },
       "wikidata": {
-        "record": 23,
-        "none": 7,
+        "record": 6,
+        "none": 24,
         "error": 0,
         "breaker": 0,
         "crashed": 0
@@ -40,49 +49,23 @@
     },
     "stage": "l2",
     "total": 32702,
-    "shards_written": 23,
+    "shards_written": 6,
     "state_pruned": 0,
-    "seconds": 95.5,
-    "dropped_samples": [
-      "birthday='0055-00-00'",
-      "birthday='0988-00-00'"
-    ]
+    "stale_sites": 0,
+    "seconds": 61.8,
+    "dropped_samples": []
   },
   "errors": [],
   "site_health": {
-    "minnano": {
-      "fail_streak": 0,
-      "last_error": "https://www.minnano-av.com/search_result.php?search_scope=actress&search_word=JULIA 状态 403",
-      "last_failure": "2027-01-01T04:25:40Z",
-      "skip_until": null,
-      "last_ok": "2027-01-01T17:25:33Z"
-    },
     "wikipedia": {
       "fail_streak": 0,
       "skip_until": null,
-      "last_ok": "2027-01-02T08:14:50Z"
-    },
-    "javdb": {
-      "fail_streak": 0,
-      "skip_until": null,
-      "last_ok": "2027-01-01T04:30:13Z"
+      "last_ok": "2027-01-02T08:53:55Z"
     },
     "wikidata": {
       "fail_streak": 0,
       "skip_until": null,
-      "last_ok": "2027-01-02T08:14:50Z"
-    },
-    "javbus": {
-      "fail_streak": 0,
-      "skip_until": null,
-      "last_ok": "2027-01-01T04:58:56Z",
-      "last_error": "https://www.javbus.com/searchstar/TECH 状态 404",
-      "last_failure": "2027-01-01T04:58:42Z"
-    },
-    "javdatabase": {
-      "fail_streak": 0,
-      "skip_until": null,
-      "last_ok": "2027-01-01T06:25:03Z"
+      "last_ok": "2027-01-02T08:53:55Z"
     }
   }
 }
