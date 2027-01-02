@@ -378,6 +378,20 @@ rebase 只会把整轮丢掉。
 而不是新建 workflow：提交/校验/刷文档/文档门禁四段逻辑不必复制一份，`concurrency` 也就天生串行。
 按每天 200 个算，3,004 条约 15 天扫完，之后按查空冷却阶梯复访。
 
+**2027-01-02 手动跑一轮 200 个验证排期（run 53281359962，全绿）**：
+
+| 指标 | 值 |
+| --- | --- |
+| `names` | 200 |
+| `sites_detail.javdatabase` | `record 74 / none 126 / error 0 / breaker 0`（**37%**） |
+| `Sync` 用时 | 581.6 秒（约 9.7 分钟），`--budget-min 32` 余量充足 |
+| 数据 | `with_profile` 10,508 → 10,586，分片 24,222,932 字节，提交 `d3056b5` |
+| 其余步骤 | Validate / Sync docs stats / Commit / Docs stats gate 全 success |
+
+池子现状（本地算）：罗马字桶 3,004 条里 **469 条已进冷却**（近期查空），**2,535 条待查**；
+按每天 200 个算约 **13 天**扫完。命中率 37% 高于 30 个批次的 23%–33%，
+说明小批次样本偏倒霉（队列按上次尝试时间排序，先跑的是最生的名字）。
+
 ## 2027-01-02 `image_urls` 主地址改 raw GitHub（原 jsDelivr）
 
 **决定**：头像地址一律写 `raw.githubusercontent.com/gfriends/gfriends/master/Content/...`，
