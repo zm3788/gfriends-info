@@ -2,12 +2,17 @@ name: Actor sync
 
 # 2027-01-02 恢复定时: 每 6 小时一轮,自动抓 wikipedia/wikidata,并顺带跑心跳保住 schedule。
 # cron 用「整点后第 10 分钟」错开高峰,不用随机 sleep。手动 workflow_dispatch 始终可用。
+# 另有一条罗马字桶专用轮(UTC 03:40 = 北京 11:40, 每天一次): 只跑 javdatabase + --script roman,
+# 每天 200 个名字。罗马字名(3,004 条)只有这个站认, 混进每 6 小时的主轮会把它挤掉,
+# 而且这站的限速节奏也不同, 所以单独排一条 cron; 两条 cron 在同一个 workflow 里,
+# 提交/校验/刷文档/文档门禁的逻辑不用复制一份。
 # push 触发: 只在改抓取代码(tools / scraper / tests / pyproject / 本文件)时跑 30 个名字做快速验证;
 # 路径里没有 data/,所以数据提交和文档提交都不会自触发,不会形成环。
-# 想临时停掉定时,把下面 schedule 两行注释掉即可。
+# 想临时停掉定时,把下面 schedule 里的 cron 行注释掉即可。
 on:
   schedule:
-    - cron: "10 */6 * * *"
+    - cron: "10 */6 * * *"   # 主轮: wikipedia,wikidata
+    - cron: "40 3 * * *"     # 罗马字桶专用: javdatabase, --script roman
   push:
     branches: [main]
     paths:
@@ -85,19 +90,23 @@ jobs:
       - name: Sync
         if: env.PROBE_SITES == ''
         env:
-          LIMIT: ${{ github.event.inputs.limit || (github.event_name == 'push' && '30' || '400') }}
+          # 罗马字桶专用轮: 只跑 javdatabase + --script roman + --skip-l1, 每天 200 个。
+          # 手动触发时这些都能自己填, 定时轮只能靠 cron 值区分是哪一条。
+          ROMAN_ROUND: ${{ github.event.schedule == '40 3 * * *' }}
+          LIMIT: ${{ github.event.inputs.limit || (github.event_name == 'push' && '30' || (github.event.schedule == '40 3 * * *' && '200' || '400')) }}
           # 比 job 的 timeout-minutes(45) 早收: 到点收尾还能把抓到的写盘提交,
           # 被 timeout 直接杀掉则整轮白跑
           BUDGET_MIN: "32"
-          SITES: ${{ github.event.inputs.sites || 'wikipedia,wikidata' }}
-          SKIP_L1: ${{ github.event.inputs.skip_l1 }}
+          SITES: ${{ github.event.inputs.sites || (github.event.schedule == '40 3 * * *' && 'javdatabase' || 'wikipedia,wikidata') }}
+          SKIP_L1: ${{ github.event.inputs.skip_l1 || github.event.schedule == '40 3 * * *' }}
           DRY_RUN: ${{ github.event.inputs.dry_run }}
-          SCRIPT: ${{ github.event.inputs.script }}
+          SCRIPT: ${{ github.event.inputs.script || (github.event.schedule == '40 3 * * *' && 'roman' || '') }}
         run: |
           args="sync --limit ${LIMIT:-400} --sites ${SITES:-wikipedia,wikidata} --budget-min ${BUDGET_MIN:-32}"
           if [ "${SKIP_L1:-false}" = "true" ]; then args="$args --skip-l1"; fi
           if [ "${DRY_RUN:-false}" = "true" ]; then args="$args --dry-run"; fi
           if [ -n "${SCRIPT:-}" ]; then args="$args --script $SCRIPT"; fi
+          if [ "${ROMAN_ROUND:-false}" = "true" ]; then echo "罗马字桶专用轮(每天一次)"; fi
           echo "run: python -m scraper.cli $args"
           uv run python -m scraper.cli $args
 

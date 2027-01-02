@@ -372,6 +372,12 @@ rebase 只会把整轮丢掉。
 - 两批合起来看：词序修好前 1/30（3.3%），修好后 7/30、10/30（23%、33%）。
   剩下落空的是站上确实没有的人，不是匹配问题。
 
+**2027-01-02 罗马字桶改为单独排期（用户拍板"单独跑"）**：workflow 加第二条 cron `40 3 * * *`
+（UTC 03:40 = 北京 11:40，每天一次），该轮固定 `--limit 200 --sites javdatabase --script roman --skip-l1`，
+用 `github.event.schedule` 区分是哪条 cron；主轮 `10 */6 * * *` 不变。选择"同文件两条 cron"
+而不是新建 workflow：提交/校验/刷文档/文档门禁四段逻辑不必复制一份，`concurrency` 也就天生串行。
+按每天 200 个算，3,004 条约 15 天扫完，之后按查空冷却阶梯复访。
+
 ## 2027-01-02 `image_urls` 主地址改 raw GitHub（原 jsDelivr）
 
 **决定**：头像地址一律写 `raw.githubusercontent.com/gfriends/gfriends/master/Content/...`，
