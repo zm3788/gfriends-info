@@ -35,5 +35,16 @@ def test_labels_are_extracted_without_tags():
 
 
 def test_duplicate_links_collapse():
-    html = JAVDB_PATTERN and SEARCH_HTML + SEARCH_HTML
+    html = SEARCH_HTML + SEARCH_HTML
     assert len(links_with_labels(html, JAVDB_PATTERN)) == 2
+
+
+def test_same_url_twice_keeps_the_version_with_text():
+    """真实搜索页里同一个演员会出现两次(头像链接无文字 + 标题链接有文字)。"""
+    html = (
+        '<a href="https://www.javdatabase.com/idols/yua-mikami/"><img src="a.jpg"></a>'
+        '<a href="https://www.javdatabase.com/idols/yua-mikami/">Yua Mikami</a>'
+    )
+    assert links_with_labels(html, JAVDB_PATTERN) == [
+        ("https://www.javdatabase.com/idols/yua-mikami/", "Yua Mikami")
+    ]

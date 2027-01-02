@@ -322,7 +322,22 @@ CI 里 `minnano` 一直是 403，而本机 `--sites minnano --kana-only` 跑成�
 - 词序问题浮上水面：站上常见写法是 `Mikami Yua`，而 gfriends 文件名多是姓在前 `Abe Kanna`。
   `name_matches()` 用的是"互相包含"，**词序反过来就匹配不上** —— 罗马字桶的真实命中率
   要看 `label_has_sample` 与第 3 步的 `sites_detail.javdatabase.record` 才能定。
-- 测试：`tests/test_probe_links.py`（排序入口被排除、链接文字剥标签、重复链接合并）。
+- 测试：`tests/test_probe_links.py`（排序入口被排除、链接文字剥标签、重复链接合并、同 URL 保留带文字的那条）。
+
+**2027-01-02 探针二跑（`probe_sites=javdatabase`，run 53276464975，绿）—— 罗马字桶验通**：
+
+| 项 | 结果 |
+| --- | --- |
+| `home` | 通，0.2 秒，`looks_blocked: false` |
+| `wp-json` | 401，不可用作通道 |
+| `search`（三上悠亜） | 通、59,846 B，但 `detail_links: 0` —— **中文名在这站查不到** |
+| `search-roman`（Yua Mikami） | 通、84,819 B，`detail_links: 2`，`label_has_sample: true` |
+| 链接文字 | `Yua Mikami`（与 gfriends 的罗马字写法词序一致，不是 `Mikami Yua`） |
+| 详情抽取 | `detail_index: 1`，193,923 B → `height 159 / bust 85 / waist 57 / hip 88 / cup G` |
+
+结论：站点在 CI 里可用，罗马字搜索能命中，三围/罩杯抽得到；中文名确实不行。
+词序风险因此下调 —— 该站的链接文字就是"名 姓"顺序，`name_matches()` 的"互相包含"能对上。
+下一步才是真命中率：`sites=javdatabase, script=roman, limit=30, skip_l1=true`，看 `sites_detail.javdatabase` 的 `record/none` 比例。
 
 ## 2027-01-02 `image_urls` 主地址改 raw GitHub（原 jsDelivr）
 

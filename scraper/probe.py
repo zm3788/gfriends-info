@@ -127,7 +127,8 @@ def links_with_labels(html: str, pattern: str) -> list[tuple[str, str]]:
     链接文字是判断"这一条是不是目标本人"的唯一依据(slug 是罗马字、中文名对不上),
     所以探针必须把它打出来 —— 否则只能看到一串 URL,判断不了命中与否。
     """
-    links: list[tuple[str, str]] = []
+    labels: dict[str, str] = {}
+    order: list[str] = []
     for match in re.finditer(pattern, html):
         url = match.group(1)
         tail = html[match.end() : match.end() + 300]
@@ -136,9 +137,12 @@ def links_with_labels(html: str, pattern: str) -> list[tuple[str, str]]:
         # href 之后可能还有 class/title 之类的属性,先跳过一个 ">";再剥掉内部标签
         inner = inner.split(">", 1)[1] if ">" in inner else ""
         label = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", inner)).strip()[:60]
-        if (url, label) not in links:
-            links.append((url, label))
-    return links
+        if url not in labels:
+            labels[url] = label
+            order.append(url)
+        elif not labels[url] and label:
+            labels[url] = label  # 同一个演员页出现两次(图+文),留带文字的那次
+    return [(url, labels[url]) for url in order]
 
 
 def _absolute(home: str, link: str) -> str:
