@@ -4,12 +4,12 @@
     "wikipedia": {
       "fail_streak": 0,
       "skip_until": null,
-      "last_ok": "2027-01-02T08:53:55Z"
+      "last_ok": "2027-01-02T09:10:36Z"
     },
     "wikidata": {
       "fail_streak": 0,
       "skip_until": null,
-      "last_ok": "2027-01-02T08:53:55Z"
+      "last_ok": "2027-01-02T09:10:41Z"
     }
   }
 }

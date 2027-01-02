@@ -199,13 +199,13 @@ gfriends-info/
 |---|---|
 | 记录数 | 32,702 |
 | 分片 | 48 片 |
-| `stats.with_profile` | 10,481（32.1%） |
+| `stats.with_profile` | 10,486（32.1%） |
 | `stats.with_avatar` | 32,555 |
-| `stats.with_alias` | 9,821 |
+| `stats.with_alias` | 9,826 |
 | `stats.with_conflict` | 3 |
-| `updated_at` | `2027-01-02T08:53:56Z` |
+| `updated_at` | `2027-01-02T09:10:41Z` |
 
-`with_profile` = 至少填了一个档案字段（生日 / 身高三围 / 出生地 / 简介）的记录数；`with_avatar` = 有 `image_urls`；`with_alias` = 有别名。剩下的 22,221 条只有身份与头像，就是扩面池（§6.3）。`with_conflict` = 带 `conflicts` 字段（跨源数值打架）的记录数，不看这个就得扫全量分片才知道有多少条在冲突。体积、单片大小与下载量见 §5.4。
+`with_profile` = 至少填了一个档案字段（生日 / 身高三围 / 出生地 / 简介）的记录数；`with_avatar` = 有 `image_urls`；`with_alias` = 有别名。剩下的 22,216 条只有身份与头像，就是扩面池（§6.3）。`with_conflict` = 带 `conflicts` 字段（跨源数值打架）的记录数，不看这个就得扫全量分片才知道有多少条在冲突。体积、单片大小与下载量见 §5.4。
 
 **逐字段**（`条数` = 该字段非空的记录数，`填充率` = 条数 ÷ 记录数）：
 
@@ -213,16 +213,16 @@ gfriends-info/
 |---|---|---|---|---|
 | `key` | string | 稳定键，分片用；生成后不再改 | 32,702 | 100.0% |
 | `name` | string | 当前展示名，允许后续修正 | 32,702 | 100.0% |
-| `aliases` | string[] | 别名，不含 `name` | 9,821 | 30.0% |
+| `aliases` | string[] | 别名，不含 `name` | 9,826 | 30.0% |
 | `gender` | string | `female` / `male` / `unknown`，缺省不写 | 0 | 0.0% |
-| `birthday` | string | `YYYY-MM-DD` | 8,265 | 25.3% |
+| `birthday` | string | `YYYY-MM-DD` | 8,270 | 25.3% |
 | `birthplace` | string | 出生地 | 4,129 | 12.6% |
-| `height` | number | cm | 8,222 | 25.1% |
+| `height` | number | cm | 8,223 | 25.1% |
 | `bust` | number | cm | 8,597 | 26.3% |
 | `waist` | number | cm | 8,581 | 26.2% |
 | `hip` | number | cm | 8,583 | 26.2% |
 | `cup` | string | A–K | 10,216 | 31.2% |
-| `overview` | string | 简介 | 247 | 0.8% |
+| `overview` | string | 简介 | 248 | 0.8% |
 | `tagline` | string | 短句 | 0 | 0.0% |
 | `image_urls` | string[] | 头像 URL，不存图片文件 | 32,555 | 99.6% |
 | `provider_ids` | object | 站点 → 站点内 ID | 32,702 | 100.0% |
@@ -267,9 +267,9 @@ gfriends-info/
 | 项 | 实测值 |
 |---|---|
 | 分片 | 48 片，每片 611–734 条 |
-| raw 总计 | 24,192,709 B ≈ 23.1 MiB |
+| raw 总计 | 24,195,462 B ≈ 23.1 MiB |
 | 单片 raw | 443,352 – 544,953 B（约 433–532 KiB） |
-| 48 片 gzip 合计 | 2,393,864 B ≈ 2.3 MiB |
+| 48 片 gzip 合计 | 2,394,839 B ≈ 2.3 MiB |
 | `index.json` | 6,381 B |
 
 说明：
@@ -329,8 +329,8 @@ L2 是增值服务，按优先级逐步补，不追求一次抓完全部候选�
 
 | 池 | 口径 | 用途 | 当前规模（2027-01-02） |
 | --- | --- | --- | --- |
-| 扩面池 `expand` | 数据里任一档案字段都为空的 key | 补覆盖率，池子随补齐而缩小 | 22,221 |
-| 复核池 `refresh` | 已有档案的 key | 定期回看源站字段变化，`next_due` 30 天 | 10,481 |
+| 扩面池 `expand` | 数据里任一档案字段都为空的 key | 补覆盖率，池子随补齐而缩小 | 22,216 |
+| 复核池 `refresh` | 已有档案的 key | 定期回看源站字段变化，`next_due` 30 天 | 10,486 |
 
 排池规则：扩面池在前、复核池在后；扩面池内部按「单人名 → `A(B、C)` 多人合串」分组，同组按 key 字典序，保证同一份数据顺序稳定、批次可断点续跑，并让命中率高的一批先跑。
 
