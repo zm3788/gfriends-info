@@ -12,6 +12,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from scraper.models import CONFLICT_LIMIT, OVERVIEW_FIELDS, PROFILE_FIELDS
 from tools.actors_store import DATA_DIR, DataError, check, unpack
 
 BIRTHDAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -28,7 +29,9 @@ INT_FIELDS = ("height", "bust", "waist", "hip")
 STR_FIELDS = ("name", "gender", "birthday", "birthplace", "cup", "overview", "tagline", "updated_at")
 LIST_FIELDS = ("aliases", "image_urls")
 MAP_FIELDS = ("provider_ids", "source_urls", "field_sources")
-KNOWN_FIELDS = {"key", *STR_FIELDS, *LIST_FIELDS, *MAP_FIELDS, *INT_FIELDS}
+#: 允许出现在 conflicts 里的字段: 就是有来源优先级的那些
+CONFLICTABLE = {*PROFILE_FIELDS, *OVERVIEW_FIELDS}
+KNOWN_FIELDS = {"key", "conflicts", *STR_FIELDS, *LIST_FIELDS, *MAP_FIELDS, *INT_FIELDS}
 
 #: 字段名 → 允许出现在 field_sources 里的站点名
 SOURCES = {"gfriends", "minnano", "javdb", "javdatabase", "avbase", "javbus", "wikidata", "wikipedia", "theporndb"}
@@ -114,6 +117,37 @@ def validate_item(item: dict[str, Any], errors: list[str]) -> None:
             for field_name, site in value.items():
                 if site not in SOURCES:
                     _err(errors, key, f"field_sources.{field_name}={site} 不是已知来源")
+    _validate_conflicts(item, errors, key)
+
+
+def _validate_conflicts(item: dict[str, Any], errors: list[str], key: str) -> None:
+    """``conflicts``: 字段 → 最多 3 条 ``{"source", "value"}``, 且不许和当前值重复。"""
+    conflicts = item.get("conflicts")
+    if conflicts is None:
+        return
+    if not isinstance(conflicts, dict) or not conflicts:
+        _err(errors, key, "conflicts 必须是非空对象(没有冲突就省略该字段)")
+        return
+    for field, entries in conflicts.items():
+        if field not in CONFLICTABLE:
+            _err(errors, key, f"conflicts.{field} 不在可冲突字段集里")
+            continue
+        if not isinstance(entries, list) or not entries:
+            _err(errors, key, f"conflicts.{field} 必须是非空数组")
+            continue
+        if len(entries) > CONFLICT_LIMIT:
+            _err(errors, key, f"conflicts.{field} 超过 {CONFLICT_LIMIT} 条")
+        for entry in entries:
+            if not isinstance(entry, dict) or set(entry) != {"source", "value"}:
+                _err(errors, key, f"conflicts.{field} 的条目只能有 source/value")
+                continue
+            if entry["source"] not in SOURCES:
+                _err(errors, key, f"conflicts.{field}.source={entry['source']} 不是已知来源")
+            expected = int if field in INT_FIELDS else str
+            if isinstance(entry["value"], bool) or not isinstance(entry["value"], expected):
+                _err(errors, key, f"conflicts.{field} 的 value 类型应为 {expected.__name__}")
+            if entry["value"] == item.get(field):
+                _err(errors, key, f"conflicts.{field} 里有一条与当前值相同(陈旧冲突,应清掉)")
 
 
 def validate(data_dir: Path = DATA_DIR) -> dict[str, Any]:

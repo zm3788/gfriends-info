@@ -17,7 +17,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-SCHEMA = 1
+SCHEMA = 2  # 2: 记录新增可选 conflicts 字段(跨源冲突留痕)
 ALGORITHM = "fnv1a32-mod"
 DEFAULT_SHARD_COUNT = 48
 ROOT = Path(__file__).resolve().parent.parent

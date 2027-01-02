@@ -144,3 +144,31 @@ jsDelivr 参考: updated_at=2027-01-01T03:40:10Z(分支缓存会滞后,只可用
 根因是 `key_of()` 不做繁简/异体归一 —— `priority.txt` 写繁體「三上悠亞」、数据里是日文新字体
 「三上悠亜」，两边永远不是同一个 `key`。修它等于给所有记录换主键、重排 48 片，本轮不做，
 已写进 README §7.1 当已知限制。
+
+## 2027-01-02 跨源冲突留痕 / updated_at 语义 / 文档门禁（schema 1 → 2）
+
+**问题一：来源打架没人知道。** `merge()` 按优先级取舍，输掉的那个值直接消失。数据看起来"干净"，
+但两个源对同一个人身高给 160 和 167 时，我们既没法回头核对，也没法判断哪个源在乱写。
+
+**问题二：`updated_at` 不可信。** 每轮 `merge()` 无条件刷新时间戳，一轮什么都没抓到也照样往前跳，
+于是"这条记录多久没更新"这个最常用的判据失效。
+
+**问题三：CI 里文档校验只是 warning。** `sync_readme_stats --check` 在 workflow 里只打 `::warning::`，
+锚点漂了、数字过期了，Actions 照样绿。
+
+**改动**：
+
+- `scraper/models.py`：新增 `conflicts`（字段 → 最多 3 条 `{"source", "value"}`）。规则是「不同来源
+  + 值不同」才记，同一个源自己改值不算冲突；条目一旦与当前值相同就清掉（`_clean_conflicts`），
+  没有冲突就不写这个字段。
+- `scraper/models.py`：`updated_at` 改为只在内容真的变化时前进 —— `_signature()` 去掉
+  `updated_at` / `field_sources` 后比对；值没变、只是换了更权威的来源给同一个值，不算内容变化。
+  这条对下游最有用：读 `updated_at` 就能判断"这轮到底有没有新东西"。
+- `tools/actors_store.py`：`SCHEMA` 1 → 2（2 = 记录新增可选 `conflicts`）。分片字节没变，
+  重写清单即完成升级；旧客户端不认识 `conflicts` 直接忽略即可，读到 1 也照常解析。
+- `tools/validate.py`：`conflicts` 的结构校验 —— 字段名必须在可冲突出段集里、每字段 ≤ 3 条、
+  条目只能有 `source`/`value`、来源在白名单内、值的类型与字段一致、不许存与当前值相同的陈旧条目。
+- `actor-sync.yml`：末尾新增 **Docs stats gate**，`sync_readme_stats --check` 直接跑，非 0 让整轮失败。
+  放在提交之后而不是之前 —— 数据已经 push，门禁只负责把漂移标红，不拿"丢一轮数据"换检查。
+
+**没变的**：`field_sources` 依旧只记"当前值是谁给的"，冲突的历史靠 `conflicts` 补，两者不重叠。

@@ -1,11 +1,19 @@
-"""记录构造与合并规则: key 生成、别名并集、字段来源优先级。
+"""记录构造与合并规则: key 生成、别名并集、字段来源优先级、跨源冲突。
 
 字段优先级见 README §5.3。合并只做"数据层"的事: 谁的来源更权威就用谁的值,
 同优先级允许更新; 低优先级永远不覆盖高优先级,除非该字段原本为空。
+
+两个附加约定:
+
+- **跨源冲突要留痕**: 不同来源给同一字段不同值时, 胜者进正式字段, 输家写进 ``conflicts``
+  (字段 → 最多 3 个 ``{"source", "value"}``)。同一来源自己改了值不算冲突 —— 那是更新。
+- **``updated_at`` 只在内容真的变了才刷新**: 一轮抓取什么都没抓到, 记录的时间戳不该往前跳,
+  否则"多久没更新"这个信息就废了。``field_sources`` 变化(换了更权威的来源给同一个值)不算内容变化。
 """
 
 from __future__ import annotations
 
+import json
 import re
 import unicodedata
 from datetime import UTC, datetime
@@ -26,6 +34,11 @@ _PRIORITY_OF: dict[str, tuple[str, ...]] = {
     **{field: OVERVIEW_PRIORITY for field in OVERVIEW_FIELDS},
     "image_urls": IMAGE_PRIORITY,
 }
+
+#: 每个字段最多留几条冲突备查
+CONFLICT_LIMIT = 3
+#: 不计入"内容变化"判定的元数据字段
+_META_FIELDS = ("updated_at", "field_sources")
 
 #: 只把"明确带分隔符 + 编号"的文件名当图片序号: gfriends 里 1,544 个这样的名字
 #: (``桐谷まつり-131.jpg``)。没有分隔符的尾数(``Misaki19``、``ラブデジ9``)可能是真名或系列名,
@@ -95,6 +108,40 @@ def make_record(
     return record
 
 
+def _signature(record: dict[str, Any]) -> str:
+    """内容指纹: 去掉时间戳与来源标注, 用来判断这次合并有没有真的改到数据。"""
+    body = {k: v for k, v in record.items() if k not in _META_FIELDS}
+    return json.dumps(body, ensure_ascii=False, sort_keys=True)
+
+
+def _note_conflict(bucket: dict[str, list[dict[str, Any]]], field: str, source: str | None, value: Any) -> None:
+    """记一条"某来源对同一字段给了另一个值"。来源不明的值没法归咎,不记。"""
+    if not source:
+        return
+    entries = bucket.setdefault(field, [])
+    entry = {"source": source, "value": value}
+    if entry not in entries:
+        entries.append(entry)
+
+
+def _clean_conflicts(raw: Any, merged: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    """丢掉已经和当前值一致的陈旧条目, 每字段最多留 ``CONFLICT_LIMIT`` 条。"""
+    if not isinstance(raw, dict):
+        return {}
+    cleaned: dict[str, list[dict[str, Any]]] = {}
+    for field, entries in raw.items():
+        if field not in _PRIORITY_OF or not isinstance(entries, list):
+            continue
+        kept = [
+            {"source": e["source"], "value": e["value"]}
+            for e in entries
+            if isinstance(e, dict) and "source" in e and "value" in e and e["value"] != merged.get(field)
+        ]
+        if kept:
+            cleaned[field] = kept[:CONFLICT_LIMIT]
+    return cleaned
+
+
 def _rank(field: str, source: str | None) -> int:
     order = _PRIORITY_OF.get(field, ())
     if source in order:
@@ -105,6 +152,9 @@ def _rank(field: str, source: str | None) -> int:
 def merge(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
     """把 ``new`` 合进 ``old``: 标量按来源优先级,别名/头像取并集,id/URL 按站点并集。"""
     merged = dict(old)
+    conflicts: dict[str, list[dict[str, Any]]] = {
+        field: list(entries) for field, entries in (old.get("conflicts") or {}).items() if isinstance(entries, list)
+    }
     old_sources = dict(old.get("field_sources") or {})
     new_sources = dict(new.get("field_sources") or {})
     sources = dict(old_sources)
@@ -122,10 +172,22 @@ def merge(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
             if incoming_source:
                 sources[field] = incoming_source
         elif field in _PRIORITY_OF:
-            if _rank(field, incoming_source) <= _rank(field, current_source):
+            if value == current:
+                # 值一样, 只可能换成更权威的来源
+                if incoming_source and incoming_source != current_source and _rank(field, incoming_source) < _rank(
+                    field, current_source
+                ):
+                    sources[field] = incoming_source
+            elif incoming_source == current_source:
+                # 同一个源自己改了值: 正常更新, 不是冲突
+                merged[field] = value
+            elif _rank(field, incoming_source) <= _rank(field, current_source):
                 merged[field] = value
                 if incoming_source:
                     sources[field] = incoming_source
+                _note_conflict(conflicts, field, current_source, current)
+            else:
+                _note_conflict(conflicts, field, incoming_source, value)
         # 其余未知字段不覆盖已有值
 
     for field in ("aliases", "image_urls"):
@@ -162,5 +224,18 @@ def merge(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
             merged["aliases"].append(old_name)
 
     merged["field_sources"] = sources
-    merged["updated_at"] = new.get("updated_at") or now_utc()
+
+    kept = _clean_conflicts(conflicts, merged)
+    if kept:
+        merged["conflicts"] = kept
+    else:
+        merged.pop("conflicts", None)
+
+    # 只在内容真的变了才刷新时间戳: 空跑一轮不该让"多久没更新"失真
+    if _signature({k: v for k, v in old.items() if k != "conflicts"}) != _signature(
+        {k: v for k, v in merged.items() if k != "conflicts"}
+    ) or kept != _clean_conflicts(old.get("conflicts"), merged):
+        merged["updated_at"] = new.get("updated_at") or now_utc()
+    else:
+        merged["updated_at"] = old.get("updated_at") or new.get("updated_at") or now_utc()
     return merged

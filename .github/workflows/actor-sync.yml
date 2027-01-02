@@ -136,3 +136,9 @@ jobs:
           done
           echo "push 连续失败,放弃本轮"
           exit 1
+
+      - name: Docs stats gate
+        # 硬门禁放在提交之后: 数据已经推上去了,这一步失败不影响本轮抓取结果,但整轮标红,
+        # 锚点漂移或数字过期必须有人来处理 —— 靠上面的 ::warning:: 混过去就等于没检查。
+        # 退出码: 0 一致 / 1 数字过期 / 2 锚点缺失.
+        run: uv run python -m tools.sync_readme_stats --check

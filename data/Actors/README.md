@@ -1,4 +1,4 @@
-# 演员数据仓库格式（schema 1）
+# 演员数据仓库格式（schema 2）
 
 本目录是**已发布的数据本体**，由 `scraper/cli.py` 生成，`tools/actors_store.py` 读写。手工改这个目录里的文件没有意义 —— 下一轮同步会覆盖，且会破坏 `sha256`。
 
@@ -58,21 +58,23 @@ function fnv1a32(text) {
 
 ```json
 {
-  "schema": 1,
+  "schema": 2,
   "algorithm": "fnv1a32-mod",
   "shard_count": 48,
   "updated_at": "2027-01-01T17:25:33Z",
   "total": 32702,
   "count": 32702,
   "stats": {"with_profile": 10449, "with_avatar": 32555, "with_alias": 9996},
+  "shards_written": 3,
   "shards": [{"name": "shard-00.json", "count": 710, "bytes": 457285, "sha256": "…"}]
 }
 ```
 
-（上面是 2027-01-02 的实测值：32,702 条、单片 611–734 条 / 426–523 KiB、全部 48 片合计 23,766,909 B ≈ 22.7 MiB、gzip 约 2.3 MiB；`index.json` 本身 6,344 B。数值会随每轮同步变化，客户端只按字段读，不要抄这些常量。）
+（上面是 2027-01-02 的实测值：32,702 条、单片 611–734 条 / 426–523 KiB、全部 48 片合计 23,766,909 B ≈ 22.7 MiB、gzip 约 2.3 MiB；`index.json` 本身 6,363 B。数值会随每轮同步变化，客户端只按字段读，不要抄这些常量。）
 
 - `total` 与 `count` 恒等，且必须等于所有片 `count` 之和。
-- `updated_at` 是 UTC ISO 秒级时间。
+- `updated_at` 是 UTC ISO 秒级时间；它只在记录内容真的变化时才前进，读 `updated_at` 判断新旧是可靠的。
+- `shards_written` 是本轮真正落盘的片数（内容没变的片不重写，可以为 0）。
 - `shards` 顺序按 bucket 递增，`len(shards) == shard_count`。
 
 ## 5. 记录字段
@@ -113,7 +115,7 @@ function fnv1a32(text) {
 
 ## 7. 读取校验（客户端照做）
 
-1. `schema == 1`、`algorithm == "fnv1a32-mod"`。
+1. `schema == 2`、`algorithm == "fnv1a32-mod"`。
 2. `len(shards) == shard_count`。
 3. 逐片：字节数 == `bytes`，`sha256` 相符，`len(items) == count`。
 4. 合计条数 == `total`，`key` 跨片唯一，且 `fnv1a32(key) % shard_count` 落在该片。

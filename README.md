@@ -157,7 +157,7 @@ gfriends-info/
 
 ```json
 {
-  "schema": 1,
+  "schema": 2,
   "algorithm": "fnv1a32-mod",
   "shard_count": 48,
   "updated_at": "2027-01-01T00:00:00Z",
@@ -187,6 +187,7 @@ gfriends-info/
 - 全量校验 `key` 唯一。
 - 任一片不合格，整轮不提交。
 - `schema` 只在记录结构或算法不兼容时升；`shard_count` 可变，客户端按 `index.json` 读取。
+- 当前是 **`schema 2`**：相对 1 只多了一个**可选**字段 `conflicts`（§5.2），字段集本身没变 —— 读到 2 但不认识 `conflicts` 就忽略它，读到 1 的旧仓按老规则照常解析。
 
 ### 5.2 字段定义与当前状态
 
@@ -238,6 +239,8 @@ gfriends-info/
 - 不发布 `raw` 站点快照。
 - 头像只存 URL；gfriends 图片优先写 jsDelivr 地址，raw GitHub 作备用。
 - `provider_ids` 用于同名演员消歧。
+- **`conflicts`（可选，`schema 2` 起）**：不同来源对同一字段给出不同值时留痕，形如 `{"height": [{"source": "wikipedia", "value": 160}]}` —— 正式字段里是优先级更高那家的值，这里存输家的值，每字段最多 3 条；同一个源自己改了值不算冲突。没有冲突就不写这个字段。
+- **`updated_at` 只在内容真的变了才刷新**：一轮什么都没抓到不会让时间戳往前跳，所以"多久没更新"是可信的；只换了更权威的来源给同一个值也不算内容变化（那是 `field_sources` 的事）。
 
 ### 5.3 字段来源优先级
 
@@ -251,6 +254,7 @@ gfriends-info/
 | 别名 | 所有来源取并集，不看优先级 |
 
 规则：已有字段来自更高优先级来源时不覆盖；同优先级来源可以更新值；新来源优先级更高才替换。
+被换掉的那个值不是丢掉就算了 —— 不同来源给出不同值时，输家写进 `conflicts`（§5.2），方便回头核对哪个源在乱写。
 
 注意 `minnano` 名义上是档案第一优先，但它**只在本地跑**（§6.4），CI 里实际写档案的主力在历史上是 `wikipedia` 与 `wikidata`；本地跑过 minnano 的记录，之后 CI 的 wikipedia 数据不会把 minnano 已填的值改回去。按 `field_sources` 全量统计，档案类字段来自 `minnano` 的远多于其它站点 —— `with_profile` 那批记录**几乎全是 minnano 的功劳**，wikipedia 只补了简介与少量生日。
 
@@ -264,7 +268,7 @@ gfriends-info/
 | raw 总计 | 23,766,909 B ≈ 22.7 MiB |
 | 单片 raw | 435,803 – 535,317 B（约 426–523 KiB） |
 | 48 片 gzip 合计 | 2,374,122 B ≈ 2.3 MiB |
-| `index.json` | 6,344 B |
+| `index.json` | 6,363 B |
 
 说明：
 
@@ -523,7 +527,7 @@ GET /v1/actors/{key}
 
 ```json
 {
-  "schema": 1,
+  "schema": 2,
   "updated_at": "2027-01-01T00:00:00Z",
   "actor": { "...": "..." }
 }
@@ -570,7 +574,7 @@ GET /v1/avatars/{key}
 
 ### 阶段 1：数据格式与工具（已完成）
 
-- `data/Actors/README.md`：schema 1 规范（分桶参考实现、写入顺序、读取校验）。
+- `data/Actors/README.md`：数据格式规范（分桶参考实现、写入顺序、读取校验），现为 `schema 2`。
 - `tools/actors_store.py`：bucket / pack / unpack / check，原子写、index 最后写、片数变少删孤片。
 - `tools/validate.py`：字段类型、范围、日期格式、来源白名单、别名与 name 互斥。
 - `tests/test_actors_store.py`：15 个用例（分片可逆、篡改检测、优先级合并、坏值拦截等）。
@@ -628,7 +632,7 @@ GET /v1/avatars/{key}
 1. 项目分三期：一期静态数据与档案抓取，二期演员写真元数据，三期只读 API；**API 不在一期做**，也不在二期做。
 2. 仓库名 `zm3788/gfriends-info`，且为**公开仓**（数据公开、secrets 只放 Actions）。
 3. 默认档案站点为 `wikipedia, wikidata`；`minnano` 走本地补；其余站点保留代码、不默认启用。
-4. 数据形态 `schema 1` + `fnv1a32-mod` + 48 片，客户端按 `index.json` 读 `shard_count`，不写死 48。
+4. 数据形态 `schema 2` + `fnv1a32-mod` + 48 片，客户端按 `index.json` 读 `shard_count`，不写死 48。
 5. **`priority.txt` 只是建库初期的一次性种子，不是常驻抓取队列**（2027-01-01 拍板）。抓完即退休，工作池改为从已发布数据派生（§6.3）。
 6. **Actions 触发：停过又全部恢复**。2027-01-01 曾把定时与 `push` 触发全停、改成本地每批 100 个跑；2027-01-02 本地不再跑批量、冲突消失后，恢复定时（每 6 小时一轮、整点后第 10 分钟、自动补心跳），并放开 `push` 触发（只认抓取代码路径，跑 30 个名字，`data/` 不在路径里所以不会自触发）。
 7. **每次进度反馈由用户主动问，不挂定时主动汇报**（2027-01-02 拍板）。
