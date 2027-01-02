@@ -31,6 +31,11 @@ SAMPLE = "三上悠亜"
 SAMPLE_ROMAN = "Yua Mikami"
 TITLE = re.compile(r"<title[^>]*>(.*?)</title>", re.I | re.S)
 HREF = re.compile(r'href="([^"#?]{2,120})"')
+#: 详情页最多试几个: 搜索结果里头几个链接常是"排序/筛选"入口(如 `/idols/?_sort_=most_favorited`),
+#: 只试第一个会得出"抽不到字段"的错误结论
+DETAIL_TRIES = 5
+#: 结果列表里打印多少个链接文字: 用来判断"罗马字名的词序跟数据里是否一致"
+LABEL_SAMPLES = 10
 
 
 @dataclass
@@ -58,7 +63,9 @@ CANDIDATES: tuple[Candidate, ...] = (
         "javdatabase",
         "https://www.javdatabase.com/",
         "https://www.javdatabase.com/?s={q}",
-        r'href="(https://www\.javdatabase\.com/idols/[^"]+/?)"',
+        # 只要 `/idols/<slug>/` 这种演员页;写成 `[^"]+` 会把 `/idols/?_sort_=most_favorited`
+        # 这类排序入口也算进来(2027-01-02 探针就因为只试第一个链接而抽不到任何字段)
+        r'href="(https://www\.javdatabase\.com/idols/[^"?#/]+/?)"',
         wp_json=True,
         roman=True,
     ),
@@ -114,6 +121,71 @@ def _headers(candidate: Candidate) -> dict[str, str] | None:
     return {"Cookie": candidate.cookie} if candidate.cookie else None
 
 
+def links_with_labels(html: str, pattern: str) -> list[tuple[str, str]]:
+    """按 ``pattern`` 找链接,并尽量带上它的链接文字: ``[(url, label), ...]``。
+
+    链接文字是判断"这一条是不是目标本人"的唯一依据(slug 是罗马字、中文名对不上),
+    所以探针必须把它打出来 —— 否则只能看到一串 URL,判断不了命中与否。
+    """
+    links: list[tuple[str, str]] = []
+    for match in re.finditer(pattern, html):
+        url = match.group(1)
+        tail = html[match.end() : match.end() + 300]
+        close = tail.find("</a>")
+        inner = tail[:close] if close >= 0 else tail[:150]
+        # href 之后可能还有 class/title 之类的属性,先跳过一个 ">";再剥掉内部标签
+        inner = inner.split(">", 1)[1] if ">" in inner else ""
+        label = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", inner)).strip()[:60]
+        if (url, label) not in links:
+            links.append((url, label))
+    return links
+
+
+def _absolute(home: str, link: str) -> str:
+    if link.startswith("http"):
+        return link
+    parsed = urlparse(home)
+    return f"{parsed.scheme}://{parsed.netloc}{link}"
+
+
+async def _try_details(candidate: Candidate, client, links: list[tuple[str, str]]) -> dict[str, Any]:
+    """依次试前 ``DETAIL_TRIES`` 个详情页,直到有一页能抽出字段为止。
+
+    只试第一个是不够的: 搜索页头几个链接往往是排序/筛选入口或导航,抽不出任何字段,
+    而那并不代表"这个站没有三围"。
+    """
+    attempts: list[dict[str, Any]] = []
+    report: dict[str, Any] = {}
+    for index, (link, label) in enumerate(links[:DETAIL_TRIES], start=1):
+        url = _absolute(candidate.home, link)
+        attempt: dict[str, Any] = {"index": index, "url": url[:120], "label": label[:40]}
+        try:
+            page = await get_text(client, url)
+        except SourceError as exc:
+            attempt["error"] = str(exc)[:120]
+            attempts.append(attempt)
+            continue
+        profile = extract_profile(page, url)
+        attempt["bytes"] = len(page)
+        attempt["fields"] = profile.fields if profile else {}
+        attempts.append(attempt)
+        if profile and profile.fields:
+            report.update(
+                {
+                    "detail_url": url[:120],
+                    "detail_label": label[:40],
+                    "detail_index": index,
+                    "detail_bytes": len(page),
+                    "fields": profile.fields,
+                    "aliases": profile.aliases,
+                    "detail_attempts": attempts,
+                }
+            )
+            return report
+    report["detail_attempts"] = attempts
+    return report
+
+
 async def probe_home(candidate: Candidate, client) -> dict[str, Any]:
     report: dict[str, Any] = {"site": candidate.name, "stage": "home", "url": candidate.home}
     started = time.monotonic()
@@ -158,26 +230,13 @@ async def probe_search(
         except ValueError:
             report["body"] = body[:800]
     if candidate.detail:
-        links = [m.group(1) for m in re.finditer(candidate.detail, body)]
+        links = links_with_labels(body, candidate.detail)
         report["detail_links"] = len(links)
+        report["labels"] = [{"label": label[:40], "url": url[:120]} for url, label in links[:LABEL_SAMPLES]]
+        # 样本的写了法是否出现在链接文字里: 比"页面上出现过这个词"更接近真实命中
+        report["label_has_sample"] = any(sample in label for _, label in links)
         if links:
-            link = links[0]
-            parsed = urlparse(candidate.home)
-            detail_url = link if link.startswith("http") else f"{parsed.scheme}://{parsed.netloc}{link}"
-            try:
-                page = await get_text(client, detail_url)
-            except SourceError as exc:
-                report["detail_error"] = str(exc)[:160]
-            else:
-                profile = extract_profile(page, detail_url)
-                report.update(
-                    {
-                        "detail_url": detail_url[:120],
-                        "detail_bytes": len(page),
-                        "fields": profile.fields if profile else {},
-                        "aliases": profile.aliases if profile else [],
-                    }
-                )
+            report.update(await _try_details(candidate, client, links))
     report["seconds"] = round(time.monotonic() - started, 1)
     return report
 

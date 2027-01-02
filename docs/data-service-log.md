@@ -302,6 +302,28 @@ CI 里 `minnano` 一直是 403，而本机 `--sites minnano --kana-only` 跑成�
   的变化当成"自动同步演员数据"提交上去。
 - README §6.4 补两行实测结论 + 一条"探针结果只在跑探针的出口上成立"的规矩；§7 更新触发参数。
 
+**2027-01-02 探针首跑（`probe_sites=javdatabase`，run 53275542757，绿）暴露了探针自己的两个毛病**：
+
+| 阶段 | 结果 |
+| --- | --- |
+| `home` | 通，134,742 B，0.6 秒，`looks_blocked: false`（不是 Cloudflare 验证页） |
+| `wp-json` | 401 —— 该站搜索接口要鉴权，不能用作抓取通道 |
+| `search`（三上悠亜）/ `search-roman`（Yua Mikami） | 都通，各返回 20 / 25 个 `/idols/` 链接 |
+| 详情抽取 | `fields: {}` —— `detail_url` 是 `/idols/?_sort_=most_favorited` |
+
+即：站在 CI 里**可达**，罗马字搜索**有结果**，但探针只打开第一个 `/idols/` 链接，而第一个是"按收藏排序"的索引页。
+差点据此得出"这站抽不到三围"的错误结论。修法（已落地）：
+
+- 取链正则收紧成 `/idols/<slug>/`（`[^"?#/]+`），排序/筛选参数页不再被当成演员页；
+- 详情阶段按顺序最多试 `DETAIL_TRIES = 5` 个链接，记 `detail_index` / `detail_attempts`，有一页能抽出字段就停；
+- 新增 `links_with_labels()`：把结果链接的**文字**一起抽出来（`labels` / `label_has_sample`）。
+  这一步是必须的 —— 本站 slug 是罗马字、中文名对不上，判断命中只能看链接文字；
+  而"页面上出现过这个词"（`name_present`）连搜索框回显都算，不能当命中。
+- 词序问题浮上水面：站上常见写法是 `Mikami Yua`，而 gfriends 文件名多是姓在前 `Abe Kanna`。
+  `name_matches()` 用的是"互相包含"，**词序反过来就匹配不上** —— 罗马字桶的真实命中率
+  要看 `label_has_sample` 与第 3 步的 `sites_detail.javdatabase.record` 才能定。
+- 测试：`tests/test_probe_links.py`（排序入口被排除、链接文字剥标签、重复链接合并）。
+
 ## 2027-01-02 `image_urls` 主地址改 raw GitHub（原 jsDelivr）
 
 **决定**：头像地址一律写 `raw.githubusercontent.com/gfriends/gfriends/master/Content/...`，
