@@ -365,6 +365,13 @@ CI 里 `minnano` 一直是 403，而本机 `--sites minnano --kana-only` 跑成�
 重算 + 重新 `add/commit`，把本轮结果整体盖到最新 main 上——单行 JSON 分片不存在可合并的语义，
 rebase 只会把整轮丢掉。
 
+**同批补跑（run 53279335302）：`record 10 / none 20`（33.3%），数据已落地**
+
+- 提交 `9771f2c`（`chore(data)`），`with_profile` 10,497 → 10,508，分片 24,203,936 字节；
+- `Commit if changed` 与 `Docs stats gate` 两步都是 success，新修法没有引入回归；
+- 两批合起来看：词序修好前 1/30（3.3%），修好后 7/30、10/30（23%、33%）。
+  剩下落空的是站上确实没有的人，不是匹配问题。
+
 ## 2027-01-02 `image_urls` 主地址改 raw GitHub（原 jsDelivr）
 
 **决定**：头像地址一律写 `raw.githubusercontent.com/gfriends/gfriends/master/Content/...`，
