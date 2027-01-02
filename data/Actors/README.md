@@ -61,16 +61,16 @@ function fnv1a32(text) {
   "schema": 2,
   "algorithm": "fnv1a32-mod",
   "shard_count": 48,
-  "updated_at": "2027-01-02T07:25:12Z",
+  "updated_at": "2027-01-02T08:14:51Z",
   "total": 32702,
   "count": 32702,
-  "stats": {"with_profile": 10449, "with_avatar": 32555, "with_alias": 9792},
+  "stats": {"with_profile": 10475, "with_avatar": 32555, "with_alias": 9815},
   "shards_written": 0,
   "shards": [{"name": "shard-00.json", "count": 710, "bytes": 457285, "sha256": "…"}]
 }
 ```
 
-（上面是 2027-01-02 的实测值：32,702 条、单片 611–734 条 / 425–522 KiB、全部 48 片合计 23,736,450 B ≈ 22.6 MiB、gzip 约 2.3 MiB；`index.json` 本身 6,381 B。数值会随每轮同步变化，客户端只按字段读，不要抄这些常量。）
+（上面是 2027-01-02 的实测值：32,702 条、单片 611–734 条 / 425–523 KiB、全部 48 片合计 23,770,303 B ≈ 22.7 MiB、gzip 约 2.3 MiB；`index.json` 本身 6,382 B。数值会随每轮同步变化，客户端只按字段读，不要抄这些常量。）
 
 - `total` 与 `count` 恒等，且必须等于所有片 `count` 之和。
 - `updated_at` 是 UTC ISO 秒级时间；没有片变化的一轮沿用上一次的值，所以“时间没变”就等于“数据没变”。记录级的 `updated_at` 同理（见 `README.md` §5.2）。

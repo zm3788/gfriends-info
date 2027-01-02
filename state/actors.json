@@ -77286,6 +77286,156 @@
       "last_attempt": "2027-01-01T17:25:33Z",
       "fail_streak": 0,
       "next_due": "2027-01-08T17:25:33Z"
+    },
+    "& Yuri": {
+      "last_attempt": "2027-01-02T08:13:17Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-09T08:13:17Z"
+    },
+    "@YOU": {
+      "last_attempt": "2027-01-02T08:13:19Z",
+      "fail_streak": 0,
+      "next_due": "2027-02-01T08:13:19Z"
+    },
+    "AI": {
+      "last_attempt": "2027-01-02T08:13:21Z",
+      "fail_streak": 0,
+      "next_due": "2027-02-01T08:13:21Z"
+    },
+    "AIMI": {
+      "last_attempt": "2027-01-02T08:13:23Z",
+      "fail_streak": 0,
+      "next_due": "2027-02-01T08:13:23Z"
+    },
+    "AIRA": {
+      "last_attempt": "2027-01-02T08:13:26Z",
+      "fail_streak": 0,
+      "next_due": "2027-02-01T08:13:26Z"
+    },
+    "AIRI": {
+      "last_attempt": "2027-01-02T08:13:27Z",
+      "fail_streak": 0,
+      "next_due": "2027-02-01T08:13:27Z"
+    },
+    "AKANE": {
+      "last_attempt": "2027-01-02T08:13:35Z",
+      "fail_streak": 0,
+      "next_due": "2027-02-01T08:13:35Z"
+    },
+    "AKI": {
+      "last_attempt": "2027-01-02T08:13:39Z",
+      "fail_streak": 0,
+      "next_due": "2027-02-01T08:13:39Z"
+    },
+    "AKIKO": {
+      "last_attempt": "2027-01-02T08:13:42Z",
+      "fail_streak": 0,
+      "next_due": "2027-02-01T08:13:42Z"
+    },
+    "AKIRA": {
+      "last_attempt": "2027-01-02T08:13:45Z",
+      "fail_streak": 0,
+      "next_due": "2027-02-01T08:13:45Z"
+    },
+    "AMYA_AMI": {
+      "last_attempt": "2027-01-02T08:13:47Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-09T08:13:47Z"
+    },
+    "AN": {
+      "last_attempt": "2027-01-02T08:13:54Z",
+      "fail_streak": 0,
+      "next_due": "2027-02-01T08:13:54Z"
+    },
+    "ANAN": {
+      "last_attempt": "2027-01-02T08:13:56Z",
+      "fail_streak": 0,
+      "next_due": "2027-02-01T08:13:56Z"
+    },
+    "ANASTASHIA": {
+      "last_attempt": "2027-01-02T08:13:58Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-09T08:13:58Z"
+    },
+    "ANNA": {
+      "last_attempt": "2027-01-02T08:14:01Z",
+      "fail_streak": 0,
+      "next_due": "2027-02-01T08:14:01Z"
+    },
+    "ANRI": {
+      "last_attempt": "2027-01-02T08:14:02Z",
+      "fail_streak": 0,
+      "next_due": "2027-02-01T08:14:02Z"
+    },
+    "ANZ": {
+      "last_attempt": "2027-01-02T08:14:13Z",
+      "fail_streak": 0,
+      "next_due": "2027-02-01T08:14:13Z"
+    },
+    "AOI": {
+      "last_attempt": "2027-01-02T08:14:14Z",
+      "fail_streak": 0,
+      "next_due": "2027-02-01T08:14:14Z"
+    },
+    "AOI.": {
+      "last_attempt": "2027-01-02T08:14:16Z",
+      "fail_streak": 0,
+      "next_due": "2027-01-09T08:14:16Z"
+    },
+    "ARIA": {
+      "last_attempt": "2027-01-02T08:14:26Z",
+      "fail_streak": 0,
+      "next_due": "2027-02-01T08:14:26Z"
+    },
+    "ARISA": {
+      "last_attempt": "2027-01-02T08:14:29Z",
+      "fail_streak": 0,
+      "next_due": "2027-02-01T08:14:29Z"
+    },
+    "ASAMI": {
+      "last_attempt": "2027-01-02T08:14:32Z",
+      "fail_streak": 0,
+      "next_due": "2027-02-01T08:14:32Z"
+    },
+    "ASUKA": {
+      "last_attempt": "2027-01-02T08:14:35Z",
+      "fail_streak": 0,
+      "next_due": "2027-02-01T08:14:35Z"
+    },
+    "AYA": {
+      "last_attempt": "2027-01-02T08:14:37Z",
+      "fail_streak": 0,
+      "next_due": "2027-02-01T08:14:37Z"
+    },
+    "AYA MIZUSHIMA": {
+      "last_attempt": "2027-01-02T08:14:38Z",
+      "fail_streak": 0,
+      "next_due": "2027-02-01T08:14:38Z"
+    },
+    "AYAKA": {
+      "last_attempt": "2027-01-02T08:14:43Z",
+      "fail_streak": 0,
+      "next_due": "2027-02-01T08:14:43Z"
+    },
+    "AYU": {
+      "last_attempt": "2027-01-02T08:14:45Z",
+      "fail_streak": 0,
+      "next_due": "2027-02-01T08:14:45Z"
+    },
+    "AYUM": {
+      "last_attempt": "2027-01-02T08:14:46Z",
+      "fail_streak": 0,
+      "next_due": "2027-02-01T08:14:46Z"
+    },
+    "AYUMI": {
+      "last_attempt": "2027-01-02T08:14:48Z",
+      "fail_streak": 0,
+      "next_due": "2027-02-01T08:14:48Z"
+    },
+    "AZUMI": {
+      "last_attempt": "2027-01-02T08:14:50Z",
+      "fail_streak": 0,
+      "next_due": "2027-02-01T08:14:50Z"
     }
   }
 }

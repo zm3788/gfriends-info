@@ -1,13 +1,54 @@
 {
-  "at": "2027-01-01T17:26:17Z",
-  "command": "l2",
+  "at": "2027-01-02T08:14:51Z",
+  "command": "sync",
   "sites": [
-    "minnano"
+    "wikipedia",
+    "wikidata"
   ],
   "pool_source": "data",
   "pool_expand": 22253,
   "pool_refresh": 10449,
-  "due_names": 0,
+  "due_names": 30,
+  "alias_queries": 2,
+  "l2": {
+    "names": 30,
+    "filled": 0,
+    "updated": 26,
+    "miss": 4,
+    "skipped": 4,
+    "site_outage": 0,
+    "site_failures": 0,
+    "alias_attempts": 0,
+    "alias_hits": 0,
+    "crashed": 0,
+    "dropped_values": 2,
+    "sites_detail": {
+      "wikipedia": {
+        "record": 23,
+        "none": 7,
+        "error": 0,
+        "breaker": 0,
+        "crashed": 0
+      },
+      "wikidata": {
+        "record": 23,
+        "none": 7,
+        "error": 0,
+        "breaker": 0,
+        "crashed": 0
+      }
+    },
+    "stage": "l2",
+    "total": 32702,
+    "shards_written": 23,
+    "state_pruned": 0,
+    "seconds": 95.5,
+    "dropped_samples": [
+      "birthday='0055-00-00'",
+      "birthday='0988-00-00'"
+    ]
+  },
+  "errors": [],
   "site_health": {
     "minnano": {
       "fail_streak": 0,
@@ -19,7 +60,7 @@
     "wikipedia": {
       "fail_streak": 0,
       "skip_until": null,
-      "last_ok": "2027-01-01T06:25:02Z"
+      "last_ok": "2027-01-02T08:14:50Z"
     },
     "javdb": {
       "fail_streak": 0,
@@ -29,7 +70,7 @@
     "wikidata": {
       "fail_streak": 0,
       "skip_until": null,
-      "last_ok": "2027-01-01T06:25:02Z"
+      "last_ok": "2027-01-02T08:14:50Z"
     },
     "javbus": {
       "fail_streak": 0,
