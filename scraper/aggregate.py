@@ -373,6 +373,7 @@ async def _profile_one(
     state: State,
     limiter: RateLimiter,
     hints: list[str] | None = None,
+    dropped: list[str] | None = None,
 ) -> tuple[dict[str, Any] | None, str | None, str]:
     """抓一个站点。
 
@@ -404,6 +405,7 @@ async def _profile_one(
         image_urls=result.image_urls,
         provider_id=result.provider_id,
         source_url=result.source_url,
+        dropped=dropped,
     )
     return record, None, "record"
 
@@ -444,9 +446,12 @@ async def sync_l2(
         "alias_hits": 0,
         # 适配器自己崩了(解析 bug、读超时)的站次数: 算错误,但不算站点故障,别让它触发熔断
         "crashed": 0,
+        # 写入前被 clean_field 丢掉的脏值(如 birthday=1901-00-00): 只在摘要里露出来,不进数据
+        "dropped_values": 0,
         "sites_detail": {site: {"record": 0, "none": 0, "error": 0, "breaker": 0, "crashed": 0} for site in sites},
         "errors": [],
     }
+    dropped: list[str] = []
     deadline = started + budget_seconds if budget_seconds else None
     for order, name in enumerate(names, start=1):
         if deadline is not None and time.monotonic() > deadline:
@@ -468,7 +473,7 @@ async def sync_l2(
                 stats["alias_attempts"] += 1
             query_results: list[dict[str, Any]] = []
             outcomes = await asyncio.gather(
-                *(_profile_one(query, site, state, limiters[site], hints) for site in sites),
+                *(_profile_one(query, site, state, limiters[site], hints, dropped) for site in sites),
                 # 一个适配器抛非 SourceError 的异常(解析崩、httpx 读超时)不能把整轮带走:
                 # 整轮只有最后一次 pack(),异常冒出来等于这一轮抓到的全丢。
                 return_exceptions=True,
@@ -524,6 +529,8 @@ async def sync_l2(
             "shards_written": index.get("shards_written"),
             "state_pruned": pruned,
             "seconds": round(time.monotonic() - started, 1),
+            "dropped_values": len(dropped),
+            "dropped_samples": sorted(set(dropped))[:5],
         }
     )
     stats["errors"] = stats["errors"][:20]

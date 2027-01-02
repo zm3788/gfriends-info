@@ -41,6 +41,12 @@ def warnings_of(payload: dict[str, Any]) -> list[str]:
         out.append(f"有适配器抛异常 {l2['crashed']} 次(不触发熔断,但要去日志里看栈)")
     if l2.get("site_outage"):
         out.append(f"全站故障 {l2['site_outage']} 人,这些人没记失败次数,等站点恢复会重试")
+    if (l2.get("dropped_values") or 0) > 20:
+        # 零星脏值是站点常态;一轮二十条以上,多半是某个适配器改了内容格式,值得看一眼
+        out.append(
+            f"脏值过滤 {l2['dropped_values']} 处字段值被判非法丢弃"
+            f"(样本: {', '.join(l2.get('dropped_samples') or []) or '-'}),像适配器解析变了"
+        )
     for line in (l2.get("errors") or [])[:5]:
         out.append(f"错误: {line}")
     return out
@@ -62,6 +68,9 @@ def render(payload: dict[str, Any]) -> str:
             f"- 写盘: {l2.get('shards_written', '?')} 片，清孤儿 {l2.get('state_pruned', 0)} 条，"
             f"别名检索 {l2.get('alias_attempts', 0)} 次 / 命中 {l2.get('alias_hits', 0)}",
         ]
+        if l2.get("dropped_values"):
+            samples = ", ".join(l2.get("dropped_samples") or []) or "-"
+            lines.append(f"- 脏值过滤: {l2['dropped_values']} 处字段值入库前被判非法丢弃（样本: {samples}）")
         detail = l2.get("sites_detail") or {}
         for site, counts in detail.items():
             lines.append(

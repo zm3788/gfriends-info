@@ -74,7 +74,9 @@ def test_validate_accepts_good_record() -> None:
     ],
 )
 def test_validate_rejects_bad_values(fields: dict, expected: str) -> None:
-    record = _record("演员", fields=fields)
+    # make_record 现在入库前就把脏值清掉了,这里直接往记录里塞,验证校验端仍能兜住手改/旧数据
+    record = _record("演员")
+    record.update(fields)
     errors: list[str] = []
     validate.validate_item(record, errors)
     assert any(expected in message for message in errors)

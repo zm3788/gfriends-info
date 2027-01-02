@@ -12,20 +12,22 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from scraper.models import CONFLICT_LIMIT, OVERVIEW_FIELDS, PROFILE_FIELDS
+from scraper.models import (
+    BIRTHDAY_RE,
+    CONFLICT_LIMIT,
+    CUP_RE,
+    GENDERS,
+    INT_FIELDS,
+    NUMBER_RANGES,
+    OVERVIEW_FIELDS,
+    PROFILE_FIELDS,
+)
 from tools.actors_store import DATA_DIR, DataError, check, unpack
 
-BIRTHDAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+#: 取值口径集中在 ``scraper/models.py``(写入端 ``clean_field`` 同源), 这里只做兜底校验。
+BIRTHDAY = BIRTHDAY_RE
+CUP = CUP_RE
 ISO_UTC = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
-CUP = re.compile(r"^[A-K]$")
-GENDERS = {"female", "male", "unknown"}
-NUMBER_RANGES = {
-    "height": (130, 220),
-    "bust": (60, 150),
-    "waist": (40, 130),
-    "hip": (60, 150),
-}
-INT_FIELDS = ("height", "bust", "waist", "hip")
 STR_FIELDS = ("name", "gender", "birthday", "birthplace", "cup", "overview", "tagline", "updated_at")
 LIST_FIELDS = ("aliases", "image_urls")
 MAP_FIELDS = ("provider_ids", "source_urls", "field_sources")

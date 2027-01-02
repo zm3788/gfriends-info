@@ -242,6 +242,7 @@ gfriends-info/
 - `provider_ids` 用于同名演员消歧。
 - **`conflicts`（可选，`schema 2` 起）**：不同来源对同一字段给出不同值时留痕，形如 `{"height": [{"source": "wikipedia", "value": 160}]}` —— 正式字段里是优先级更高那家的值，这里存输家的值，每字段最多 3 条；同一个源自己改了值不算冲突。没有冲突就不写这个字段。
 - **`updated_at` 只在内容真的变了才刷新**：一轮什么都没抓到不会让时间戳往前跳，所以"多久没更新"是可信的；只换了更权威的来源给同一个值也不算内容变化（那是 `field_sources` 的事）。
+- **入库前先清洗字段值**（`scraper/models.py` 的 `clean_field`）：`birthday` 必须是真实存在的日期，`height`/`bust`/`waist`/`hip` 必须是区间内的整数，`cup` 必须是 A–K，`gender` 必须是枚举值；认不出合法含义的值整条丢掉，不猜也不写进 `conflicts`。尺度以"能确定含义"为界：`1990-5-6` 补零、`160cm` 认成 `160` 都收，`1901-00-00`（日月为 0）这种直接丢。取值区间与校验端 `tools/validate.py` 同源，脏值进不了数据，CI 的 `Validate` 只做兜底。被丢掉的数量记在 `state/last_run.json` 的 `l2.dropped_values`（不进 `index.stats`，它不是全库属性），一轮超过 20 条会在摘要里告警（说明某个适配器的解析格式变了）。
 
 ### 5.3 字段来源优先级
 

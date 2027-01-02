@@ -214,3 +214,36 @@ jsDelivr 参考: updated_at=2027-01-01T03:40:10Z(分支缓存会滞后,只可用
   README §5.2 总体情况表加一行，`tools/sync_readme_stats.py` 加对应锚点（老清单缺这个键时按 0 处理）。
 - `data/Actors/README.md` 与 README 的 `index.json` 示例里 `shards_written` 从写死的 `3` 改成 `0`，
   并注明"它是每轮的量，真实值看当前 `index.json`"—— 示例值不该冒充常量。
+
+## 2027-01-02 脏值过滤前移到写入端（`1901-00-00` 把整轮 CI 跑挂过）
+
+**问题**：`07a412e` 那一轮 CI 在 `Validate` 步骤失败，日志原文是
+
+```text
+校验失败: 记录校验失败:
+AKI: birthday=1901-00-00 不是合法日期
+ANNA: birthday=0055-00-00 不是合法日期
+```
+
+站点偶尔会返回"只有年份、日月为 0"的生日（`1901-00-00`、`0055-00-00`），`tools/validate.py`
+判非法 —— 而校验放在写盘之前，一条脏值就把整轮抓到的数据全判废，一轮白跑。结构（sha/分片/计数）
+当时逐片核对是全对的，问题只在字段值本身。
+
+**改动**：
+
+- `scraper/models.py` 新增 `clean_field()`：`birthday` 必须是真实存在的日期（顺带把 `1990-5-6`
+  补零成 `1990-05-06`）；`height`/`bust`/`waist`/`hip` 必须是区间内整数（`"160"`、`"160cm"`、`160.0`
+  都认，超区间整条丢）；`cup` 归一成大写 A–K；`gender` 归一成小写枚举。认不出合法含义就丢字段，
+  不猜、也不写进 `conflicts`（那是"两个来源给出不同有效值"才记的东西）。
+- `make_record()` 在写入前逐个字段过 `clean_field`，并支持 `dropped` 列表收集被丢掉的值；
+  `sync_l2` 汇总成 `stats.dropped_values` / `stats.dropped_samples`。
+- 取值口径收拢到 `scraper/models.py`（`NUMBER_RANGES`、`GENDERS`、`CUP_RE`、`BIRTHDAY_RE`），
+  `tools/validate.py` 从那里 import，不再各写一套 —— 否则两边一改就悄悄漂移。
+- `tools/round_summary.py` 把"脏值过滤 N 处"写进摘要；超过 20 条打 `::warning::`（零星脏值是站点常态，
+  成片出现说明某个适配器的解析格式变了）。空轮次仍不算异常。
+- 测试：新增 `tests/test_field_rules.py`（生日/三围/罩杯/性别的取舍，以及"`make_record` 出来的记录
+  一定能过 `validate_item`"这条同源断言）；`test_actors_store.py` 里拒绝非法值的三例改成直接把脏值塞进
+  记录，验证校验端对旧数据/手改数据仍能兜住。
+
+**为什么不在校验端放宽**：放宽等于把脏值放进公开数据，下游（MyAmane 等）照样会读到
+`1901-00-00`。脏值在入口处丢掉，校验端保持严格，CI 才是真的门禁。

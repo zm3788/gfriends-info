@@ -21,3 +21,16 @@ def test_quiet_round_is_not_a_warning():
     payload = _payload(names=5, skipped=5, shards_written=0, state_pruned=0)
     assert warnings_of(payload) == []
     assert "没有片变化" in render(payload)
+
+
+def test_a_few_dropped_values_is_normal_but_a_flood_is_warned():
+    few = _payload(names=5, dropped_values=3, dropped_samples=["height=300"])
+    assert warnings_of(few) == []
+    assert "脏值过滤: 3" in render(few)
+
+    flood = _payload(
+        names=5,
+        dropped_values=41,
+        dropped_samples=["birthday='1901-00-00'"],
+    )
+    assert any("脏值过滤 41" in line for line in warnings_of(flood))

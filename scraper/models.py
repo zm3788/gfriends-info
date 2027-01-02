@@ -47,6 +47,19 @@ _NUMERIC_SUFFIX = re.compile(r"[-_－]\d{1,3}$")
 _AI_FIX = re.compile(r"^ai[-_]?fix[-_ ]?", re.IGNORECASE)
 _SPACES = re.compile(r"\s+")
 
+#: 字段取值口径: 与 ``tools/validate.py`` 同源(那边从这里 import), 写入端与校验端不会各说一套。
+BIRTHDAY_RE = re.compile(r"^(\d{4})-(\d{1,2})-(\d{1,2})$")
+CUP_RE = re.compile(r"^[A-K]$")
+GENDERS = frozenset({"female", "male", "unknown"})
+NUMBER_RANGES: dict[str, tuple[int, int]] = {
+    "height": (130, 220),
+    "bust": (60, 150),
+    "waist": (40, 130),
+    "hip": (60, 150),
+}
+INT_FIELDS = ("height", "bust", "waist", "hip")
+_CM = re.compile(r"^(\d{1,3})\s*(?:cm|CM|厘米)?$")
+
 
 def now_utc() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -74,6 +87,53 @@ def key_of(raw: str) -> str:
     return base_name(raw)
 
 
+def clean_field(field: str, value: Any) -> Any | None:
+    """按 ``validate`` 的口径清洗单个字段值, 不合规返回 ``None``(调用方据此丢字段)。
+
+    为什么要前移到写入端: 站点偶尔会给出 ``birthday=1901-00-00``(只有年份、日月为 0)、
+    ``height=300`` 这种值, 校验端只能把它们判成非法然后让整轮失败 —— 一轮抓到的数据
+    全白跑。这里把"能不能入库"的判定放在构造记录的时候, 脏值一开始就进不来。
+
+    宽容度以"能确定含义"为界: ``1990-5-6`` 补零成 ``1990-05-06``、``160cm`` 认成 ``160``
+    都收; 认不出合法日期/数值的整条丢掉,不做猜测。
+    """
+    if field == "birthday":
+        if not isinstance(value, str):
+            return None
+        matched = BIRTHDAY_RE.match(value.strip())
+        if not matched:
+            return None
+        year, month, day = matched.groups()
+        text = f"{year}-{int(month):02d}-{int(day):02d}"
+        try:
+            datetime.strptime(text, "%Y-%m-%d")
+        except ValueError:
+            return None
+        return text
+    if field in INT_FIELDS:
+        if isinstance(value, bool):
+            return None
+        if isinstance(value, float) and value.is_integer():
+            value = int(value)
+        if isinstance(value, str):
+            matched = _CM.match(value.strip())
+            if not matched:
+                return None
+            value = int(matched.group(1))
+        if not isinstance(value, int):
+            return None
+        low, high = NUMBER_RANGES[field]
+        return value if low <= value <= high else None
+    if field == "cup":
+        if not isinstance(value, str):
+            return None
+        text = value.strip().upper()
+        return text if CUP_RE.match(text) else None
+    if field == "gender":
+        return value.strip().lower() if isinstance(value, str) and value.strip().lower() in GENDERS else None
+    return value
+
+
 def make_record(
     name: str,
     source: str,
@@ -83,8 +143,13 @@ def make_record(
     image_urls: list[str] | None = None,
     provider_id: str | None = None,
     source_url: str | None = None,
+    dropped: list[str] | None = None,
 ) -> dict[str, Any]:
-    """从单个来源结果构造一条记录;空字段一律省略,不写 null。"""
+    """从单个来源结果构造一条记录;空字段一律省略,不写 null。
+
+    ``dropped`` 传一个列表进来就顺手把"被清洗掉的脏值"记成 ``"字段=值"`` 字符串,
+    供整轮统计(``stats["dropped_values"]``)与 CI 摘要用。
+    """
     display = normalize_name(name)
     record: dict[str, Any] = {"key": key_of(display), "name": display}
     if aliases:
@@ -96,6 +161,11 @@ def make_record(
         record["image_urls"] = list(dict.fromkeys(image_urls))
     for field, value in (fields or {}).items():
         if value in (None, "", 0):
+            continue
+        value = clean_field(field, value)
+        if value is None:
+            if dropped is not None:
+                dropped.append(f"{field}={fields.get(field)!r}")
             continue
         record[field] = value
     if provider_id:
