@@ -144,12 +144,25 @@ jobs:
           fi
           git commit -m "chore(data): 自动同步演员数据 $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           # 显式写 HEAD:main 而不是裸 git push: checkout 出来可能是游离 HEAD,没有上游分支,
-          # 裸 push 会直接失败,后面的 pull --rebase 也没法跟着重试(2027-01-01 就这样丢过一轮数据)。
+          # 裸 push 会直接失败,后面的重试也没法跟着走(2027-01-01 就这样丢过一轮数据)。
+          #
+          # 被拒时**不要 rebase**: 数据分片是单行 JSON,另一轮只要动过同一片就必然冲突,
+          # rebase 一冲突就 --abort,重试三次等于把整轮数据丢掉(2027-01-02 实测丢过一轮:
+          # 手动批次和 push 触发的批次撞在一起,7 条命中全没了)。
+          # 改成把本轮结果整体盖到最新 main 上: reset --soft 只挪 HEAD、不动工作区,
+          # 再 add 回来,提交内容就是本轮的最终数据;文档派生数字按最终数据重算一遍。
           for attempt in 1 2 3; do
             if git push origin HEAD:main; then exit 0; fi
-            echo "push 失败,第 $attempt 次,rebase 到最新 main 后重试"
+            echo "push 被拒(第 $attempt 次): 把本轮结果重新盖到最新 main 上"
             git fetch origin main
-            git rebase --autostash origin/main || git rebase --abort || true
+            git reset --soft origin/main
+            uv run python -m tools.sync_readme_stats || true
+            git add -A data state README.md TODO.md
+            if git diff --cached --quiet; then
+              echo "重算后与远端一致,本轮无需提交"
+              exit 0
+            fi
+            git commit -m "chore(data): 自动同步演员数据 $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           done
           echo "push 连续失败,放弃本轮"
           exit 1

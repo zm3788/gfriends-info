@@ -424,7 +424,7 @@ L2 是增值服务，按优先级逐步补，不追求一次抓完全部候选�
 别名来自 gfriends 同一个 `key` 的其它文件名（同一个人换写法，常见的是旧芸名、改名前的写法），不是别的人，所以可以放心用来检索。
 
 - **匹配线索（每轮都生效，零额外请求）**：适配器拿到的 `hints` 就是这个人全部别名，在搜索结果列表里除主名外也认别名。`minnano` / `javdatabase` / `javdb` 走这套。主名对上的条目永远优先，别名只作兜底 —— 否则别名那条更旧的稀疏条目会把资料更全的主条目挤掉（`_pick` 里按 `(是否主名, 重合度)` 排序）。
-- **拉丁词序无关（只给 `javdatabase` 开）**：这站写"名 姓"（`Yua Mikami` ← slug `yua-mikami`），gfriends 的文件名是"姓 名"（`Akane Haruna`），两边互相都不包含，只按包含规则会把双词名字全判成查无此人（2027-01-02 实测 30 个里只中 1 个，中还是唯一的单词名 `Ami`）。`name_matches(..., latin_order_free=True)` 在**两侧都是 2–4 个纯拉丁 token** 时按 token 集合完全相等判命中，重音先折掉（`Shôko` = `Shoko`）、大小写不敏感；汉字/假名不走这条，不会被放宽。
+- **拉丁词序无关（只给 `javdatabase` 开）**：这站写"名 姓"（`Yua Mikami` ← slug `yua-mikami`），gfriends 的文件名是"姓 名"（`Akane Haruna`），两边互相都不包含，只按包含规则会把双词名字全判成查无此人（2027-01-02 实测 30 个里只中 1 个，中还是唯一的单词名 `Ami`）。`name_matches(..., latin_order_free=True)` 在**两侧都是 2–4 个纯拉丁 token** 时按 token 集合完全相等判命中，重音先折掉（`Shôko` = `Shoko`）、大小写不敏感；汉字/假名不走这条，不会被放宽。同批 30 个复查：命中 1 → 7（23.3%）。
 - **备用检索词（只在主名零结果时）**：`aggregate.query_chain()` 先发主名；主名在本轮所有站点都没查到、且这人档案还缺关键项（`birthday` / `height` / `bust` / `waist` / `hip` 任一为空，见 `needs_more()`）时，再按「假名 > 罗马字 > 汉字」的顺序拿别名当检索词，最多 `--alias-queries` 个（默认 2）。汉字排最后：中文译名在日文站/英文站基本 0 命中。
 - 档案已齐的人不追问别名；`--alias-queries 0` 整轮关掉。`state/last_run.json` 里 `alias_attempts` / `alias_hits` 分别记「多发了几次别名检索」和「其中几次查到东西」。
 
@@ -443,7 +443,7 @@ L2 是增值服务，按优先级逐步补，不追求一次抓完全部候选�
 7. `tools/actors_store.py pack` 写分片。
 8. `tools/validate.py` 校验。
 9. **`tools/sync_readme_stats` 把文档里的规模数字刷成刚写出的数据**（条数、字节、片内范围、gzip、`stats`、两池规模、`updated_at`），修改 `README.md`、`TODO.md`、`data/Actors/README.md`。
-10. 有变化才 commit（`git add -A data state README.md TODO.md`）；push 用 `git push origin HEAD:main`，冲突时 `git fetch origin main` 后 rebase 到该分支重试，三轮仍失败才放弃本轮。
+10. 有变化才 commit（`git add -A data state README.md TODO.md`）；push 用 `git push origin HEAD:main`，被拒时 `git fetch origin main` 后 **`git reset --soft origin/main` 把本轮结果整体盖到最新 main 上**（重算派生统计后重新提交），三轮仍失败才放弃本轮。
 11. 更新 `state/heartbeat.json`（闲置 30 天才写）。
 12. 输出任务摘要：索引数、补全数、更新数、跳过数、各站成功/失败。
 
@@ -631,7 +631,7 @@ GET /v1/avatars/{key}
 - 默认 `--limit 400`、站点 `wikipedia,wikidata`（约 10 分钟）；`push` 触发走 `--limit 30` 的小批量验收。
 - `state/actors.json`（每人抓取状态与 7 天复议）、`state/sites.json`（连续 3 次失败才熔断，退避 1h/6h/24h/7d）、`state/heartbeat.json`（闲置 30 天才写）。
 - `state/last_run.json`：每轮结果与站点健康度。Actions 运行日志需要授权才能下载，所以诊断信息跟着数据一起提交，raw 上可直接看。
-- 提交步骤用 `git push origin HEAD:main` 并在失败时 `git fetch origin main` 后 rebase（早期用裸 `git push` + `git pull --rebase`，在游离 HEAD 下重试三次即失败，曾丢掉一整轮抓取结果）。
+- 提交步骤用 `git push origin HEAD:main`，被拒时不 rebase，而是 `git reset --soft origin/main` + `sync_readme_stats` 重算后重新提交（早期用裸 `git push` + `git pull --rebase`，在游离 HEAD 下重试三次即失败；后来改成 rebase，但数据分片是单行 JSON，另一轮动过同一片就必然冲突，`--abort` 后重试三次等于把整轮丢掉 —— 2027-01-02 手动批次与 push 批次撞车，7 条命中因此丢失）。
 
 ### 阶段 5：只读 API（未开始）
 

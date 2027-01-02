@@ -352,7 +352,18 @@ CI 里 `minnano` 一直是 403，而本机 `--sites minnano --kana-only` 跑成�
 修法（同日落地）：`name_matches(..., latin_order_free=True)`，只有 `javdatabase._pick` 打开。
 两侧都是 2–4 个纯拉丁 token 时按 token 集合相等判命中，折重音、忽略大小写；
 汉字/假名路径不动（`三上悠亜` 与 `悠亜三上` 仍不算同一人）。测试 `tests/test_name_matches.py` 8 例。
-实测同批 30 个的复查结果见本节末尾。
+
+**同批 30 个复查（run 53278388277）：命中 1 → 7（3.3% → 23.3%）**，`record 7 / none 23 / error 0`，
+`with_profile` 10,490 → 10,497，`filled 0`（这批是补字段、不是新档案）。
+说明词序确实是主因，剩下的 `none` 是站上真的没有这些人。
+
+**但这一轮的数据没上去**——`Commit if changed` 步骤连续 3 次被拒后放弃（`0c60386` 没 push 成功），
+7 条命中只存在于那次 runner 里，已丢。原因：这一批和同时触发的 push 批撞在一起（`concurrency` 组是
+`actor-sync`、`cancel-in-progress: false`，按规则应排队，实际重叠了），两边都改了 `README.md`
+的派生统计，`git rebase` 冲突 → `--abort` → 重试三次 → `exit 1`。
+修法（同日）：被拒时不再 rebase，改成 `git fetch` + `git reset --soft origin/main` + `sync_readme_stats`
+重算 + 重新 `add/commit`，把本轮结果整体盖到最新 main 上——单行 JSON 分片不存在可合并的语义，
+rebase 只会把整轮丢掉。
 
 ## 2027-01-02 `image_urls` 主地址改 raw GitHub（原 jsDelivr）
 
