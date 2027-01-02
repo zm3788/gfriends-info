@@ -1,0 +1,100 @@
+# 数据服务日志
+
+按发生顺序记录 gfriends-info 数据侧的落地事实、实测结论与踩过的坑。README 只保留方案与当前口径（数据规模与字段填充率见 README §5.2、§5.4），过程性的数字与结论都放这里，避免 README 越写越长。
+
+## 2027-01-01 首版落地
+
+**首版数据**：`data/Actors/index.json` + `shard-00..47.json`，32,555 条，合计 20,157,500 B（19.2 MiB），单片约 380–470 KiB。
+`python -m tools.validate` 通过；`pytest` 15 项通过。
+
+**从 Filetree 到记录的实测口径**：
+
+| 步骤 | 数量 |
+|---|---:|
+| `Filetree.json` 叶子（头像条目） | 107,768 |
+| 唯一目标文件名 | 34,445 |
+| 名字过短被跳过（`MIN_NAME_LEN=2`） | 68 |
+| 按"基本名"归并后入库 | 32,555 |
+
+**名字归一规则**（`scraper/models.py`）：
+
+- 去 `AI-Fix-` 前缀（这是文件名的图像处理标记，不是人名）。
+- 只有带分隔符的编号才剥：`桐谷まつり-131.jpg` → `桐谷まつり`（这类名字有 1,544 个）。
+- 不带分隔符的尾数**不剥**：`Misaki19`、`ラブデジ9`、`屑男BOX3` 这类 28 个名字原样保留 —— 它们可能是真名或系列名，剥掉会把不同的人并成一个 key。
+- 展示名优先取"与 key 一致"的写法；带编号的旧写法进 `aliases`。
+
+**头像 URL**：jsDelivr（`cdn.jsdelivr.net/gh/gfriends/gfriends@master/Content/...`）为主，raw GitHub 写进 `source_urls` 作备用。首版实测（2027-01-01）jsDelivr 可取（HEAD 200）、raw 在同一网络下超时，所以顺序不能反。每人最多留 4 张。
+
+**踩过的坑**：
+
+1. 先按"任意尾数都剥"实现，结果 `演员0000`/`演员0010` 这种编号被剥成同一个 key，`pack()` 直接报重复 key —— 说明这条规则对真名同样有破坏性，遂收紧为"必须带分隔符"。
+2. 首版数据用旧规则生成过一遍，重跑时 `merge()` 把旧名（`葵-1`）当新别名并进新记录，`validate` 报"aliases 不应包含 name 本身"。修法：`merge()` 允许"新名与 key 一致"时接管展示名、旧名退进别名，然后重建数据。
+
+**仓库与线上校验**：仓库 `zm3788/gfriends-info` 为**公开**仓，`main` 首次推送 `23d3ba0`，78 个文件、约 19.5 MB。
+
+`tools/verify_published.py` 按客户端方式走 HTTP 复核通过：
+
+```text
+index: 6339B schema=1 shards=48 total=32555
+48 片全部校验通过: total=32555 keys=32555 raw 备用地址=200
+```
+
+即线上 48 片的 `bytes`/`sha256`/`count` 与 `index.json` 完全一致、`key` 无重复、桶归属正确 —— 也顺带证明 `.gitattributes` 的 `eol=lf` 生效（换成 CRLF 会立刻 sha256 不符）。
+
+公开仓还有个附带好处：Actions 对公开仓库的标准 runner **不计分钟数**，恢复定时抓取时不会挤占账号额度。
+
+## 2027-01-02 图片域名纠错
+
+**纠正 2027-01-01 的错误结论**：当天一度测得 `cdn.jsdelivr.net`、`fastly.jsdelivr.net`、`raw.githubusercontent.com` 全部超时，据此写成"只有 gcore 可用"，**这个结论不可复现，已作废**。同一台机器重测：DNS 与 TCP 443 全部正常（cdn 与 gcore 同为 Cloudflare 的 104.16.179–180.112，raw 为 185.199.108–111.133），`curl_cffi`（chrome 指纹）与 PowerShell 两种客户端访问 cdn/gcore/raw 均 200，随机抽 40 条 `image_urls` 40/40 返回 200，平均约 0.8 秒/张。
+
+真正值得注意的是**跳转**：jsDelivr 对 gfriends 的部分图片不亲自出图，而是 301 到 raw ——
+
+```text
+GET https://cdn.jsdelivr.net/gh/gfriends/gfriends@master/Content/y-Minnano/AI-Fix-AYUMI.jpg
+→ 301, Location: https://raw.githubusercontent.com/gfriends/gfriends/master/Content/y-Minnano/AI-Fix-AYUMI.jpg
+```
+
+同一时刻 `Filetree.json`（6.5 MB）、`README.md` 等文件是直出 200，那张 JPG 用 HEAD 请求也返回 200。也就是说 jsDelivr 的行为按文件而异、HEAD 与 GET 还不一致，**"jsDelivr 为主"在图片上并不成立，至少要有一部分图片最终落在 raw**。所以：客户端必须能跟随 301（不能假设 jsDelivr 一定自己缓存图片），`image_urls` 无需改动。
+
+同一时期 `tools/verify_published.py` 默认走 raw 会超时，只有 `gcore.jsdelivr.net` 可用（1.1 秒），可钉 commit 复核：
+
+```text
+https://gcore.jsdelivr.net/gh/zm3788/gfriends-info@<commit-sha>/data/Actors/index.json
+```
+
+## 2027-01-02 覆盖率冲刺（minnano 本地补档案）
+
+**战果快照**（当轮结束时的数字，当前口径以 README §5.2 为准）：
+
+| 项 | 当时的值 |
+|---|---|
+| 记录数 / 分片 | 32,702 / 48（每片 611–734 条） |
+| raw 总计 | 23,766,909 B ≈ 22.7 MiB（gzip 合计 2,374,122 B ≈ 2.27 MiB） |
+| `stats` | `with_profile=10,449`、`with_avatar=32,555`、`with_alias=9,996` |
+| `updated_at` | `2027-01-01T17:25:33Z` |
+| 工作池 | 扩面池 22,253（假名部分已抓完，剩全非假名）、复核池 10,449 |
+| 单测 | 38 项（`tests/` 7 个文件：actors_store / generic / new_sources / sync_behavior / minnano / work_pool） |
+| 本地补档案 | 136 批 / 13,317 个假名 / 回滚 0 批 / 命中率 66.4% / 单批 190–255 秒 |
+
+`with_profile` 从 1,611 升到 10,449，13 小时跑完。本地 `python -m tools.validate` 通过、`pytest` 38 项通过。
+
+`tools/verify_published.py` 的历史输出（2027-01-01 06:25，`with_profile` 当时还是 510，留作对照）：
+
+```text
+取数地址: https://raw.githubusercontent.com/zm3788/gfriends-info/main/data/Actors
+index: 6341B schema=1 shards=48 total=32579
+updated_at: 2027-01-01T06:25:04Z stats={'with_profile': 510, 'with_avatar': 32555, 'with_alias': 432}
+48 片全部校验通过: total=32579 keys=32579
+jsDelivr 参考: updated_at=2027-01-01T03:40:10Z(分支缓存会滞后,只可用于按 commit 固定的地址)
+```
+
+即线上 48 片的 `bytes`/`sha256`/`count` 与 `index.json` 完全一致、`key` 无重复；jsDelivr `@main` 当时仍停在 `03:40` 的旧版本，印证了 README §3.1 的结论。
+
+自动补档案的节奏：
+
+- Actions 的定时与 push 触发都已停用，`wikipedia,wikidata` 只有手动 dispatch 才会跑；
+- 覆盖率这轮是靠本地 minnano 打的：136 批 × 100 个假名，每批 `validate` → commit → push，回滚 0 批；
+- minnano 拿到的生日/三围在字段优先级里高于 wikipedia，将来恢复 CI 也不会被覆盖；
+- 假名部分已抓完，扩面池剩下的 key 全是中文译名/罗马字名，minnano 查不到。
+
+工作池从数据派生（README §6.3），所以本地跑的就是「数据里还没档案的人」，不再围着 3,391 个种子名字转。

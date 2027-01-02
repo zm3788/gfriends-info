@@ -2,7 +2,7 @@
 
 独立的演员资料数据服务：自动抓取、聚合、发布演员资料 JSON，二期补演员写真元数据，三期再加只读查询接口。
 
-- 状态：一期已上线并完成首轮覆盖率冲刺。`data/Actors/` 发布 **32,702 条 / 48 片 / 23,766,909 B（约 22.7 MiB）**，其中 `with_profile=10,449`、`with_avatar=32,555`、`with_alias=9,996`（2027-01-02 实测）。本地 `minnano` 分 136 批补完 13,317 个假名名字，`with_profile` 从 1,611 升到 10,449；`wikipedia`、`wikidata` 的 Actions 定时任务目前**已停用**，只剩手动 dispatch（见 §7）
+- 状态：一期已上线并完成首轮覆盖率冲刺。**当前数据规模与逐字段填充率统一看 §5.2**（本文只留这一处口径，不重复列举）。`wikipedia`、`wikidata` 的 Actions 定时任务目前**已停用**，只剩手动 dispatch（见 §7）
 - 待办：见 [TODO.md](TODO.md)（一期静态数据 / 二期演员写真元数据 / 三期只读 API）
 - 建立日期：2027-01-01
 - 仓库：`zm3788/gfriends-info`（公开，`main` 分支）
@@ -120,6 +120,9 @@ gfriends-info/
 │  ├─ aggregate.py               # 多来源合并、工作池派生（扩面+复核）、到期判定、站点熔断
 │  ├─ models.py                  # 数据模型与字段优先级
 │  └─ cli.py                     # 抓取入口（l1 / l2 / sync / check / stats / probe）
+├─ docs/
+│  ├─ data-service-log.md        # 数据服务日志（落地事实、实测结论、踩过的坑）
+│  └─ phase2-photobooks.md       # 二期写真元数据方案
 ├─ tools/
 │  ├─ actors_store.py            # bucket / pack / unpack / check
 │  ├─ validate.py                # 结构和字段校验
@@ -183,28 +186,47 @@ gfriends-info/
 - 任一片不合格，整轮不提交。
 - `schema` 只在记录结构或算法不兼容时升；`shard_count` 可变，客户端按 `index.json` 读取。
 
-### 5.2 演员记录
+### 5.2 字段定义与当前状态
 
-| 字段 | 类型 | 说明 |
-|---|---|---|
-| `key` | string | 稳定键，分片用；生成后不再改 |
-| `name` | string | 当前展示名，允许后续修正 |
-| `aliases` | string[] | 别名，不含 `name` |
-| `gender` | string | `female` / `male` / `unknown`，缺省不写 |
-| `birthday` | string | `YYYY-MM-DD` |
-| `birthplace` | string | 出生地 |
-| `height` | number | cm |
-| `bust` | number | cm |
-| `waist` | number | cm |
-| `hip` | number | cm |
-| `cup` | string | A–K |
-| `overview` | string | 简介 |
-| `tagline` | string | 短句 |
-| `image_urls` | string[] | 头像 URL，不存图片文件 |
-| `provider_ids` | object | 站点 → 站点内 ID |
-| `source_urls` | object | 站点 → 页面地址 |
-| `field_sources` | object | 字段 → 实际来源站点 |
-| `updated_at` | string | UTC ISO |
+本节是**数据当前状态的唯一口径**，其它小节只引用、不另列数字。表里的条数与填充率由 `tools/sync_readme_stats.py` 在每轮数据更新后自动重算（按行锚点改写，手改数字会被覆盖）。
+
+**总体情况**：
+
+| 项 | 当前值 |
+|---|---|
+| 记录数 | 32,702 |
+| 分片 | 48 片 |
+| `stats.with_profile` | 10,449（32.0%） |
+| `stats.with_avatar` | 32,555 |
+| `stats.with_alias` | 9,996 |
+| `updated_at` | `2027-01-01T17:25:33Z` |
+
+`with_profile` = 至少填了一个档案字段（生日 / 身高三围 / 出生地 / 简介）的记录数；`with_avatar` = 有 `image_urls`；`with_alias` = 有别名。剩下的 22,253 条只有身份与头像，就是扩面池（§6.3）。体积、单片大小与下载量见 §5.4。
+
+**逐字段**（`条数` = 该字段非空的记录数，`填充率` = 条数 ÷ 记录数）：
+
+| 字段 | 类型 | 说明 | 条数 | 填充率 |
+|---|---|---|---|---|
+| `key` | string | 稳定键，分片用；生成后不再改 | 32,702 | 100.0% |
+| `name` | string | 当前展示名，允许后续修正 | 32,702 | 100.0% |
+| `aliases` | string[] | 别名，不含 `name` | 9,996 | 30.6% |
+| `gender` | string | `female` / `male` / `unknown`，缺省不写 | 0 | 0.0% |
+| `birthday` | string | `YYYY-MM-DD` | 8,238 | 25.2% |
+| `birthplace` | string | 出生地 | 4,129 | 12.6% |
+| `height` | number | cm | 8,210 | 25.1% |
+| `bust` | number | cm | 8,597 | 26.3% |
+| `waist` | number | cm | 8,581 | 26.2% |
+| `hip` | number | cm | 8,583 | 26.2% |
+| `cup` | string | A–K | 10,216 | 31.2% |
+| `overview` | string | 简介 | 223 | 0.7% |
+| `tagline` | string | 短句 | 0 | 0.0% |
+| `image_urls` | string[] | 头像 URL，不存图片文件 | 32,555 | 99.6% |
+| `provider_ids` | object | 站点 → 站点内 ID | 32,702 | 100.0% |
+| `source_urls` | object | 站点 → 页面地址 | 32,702 | 100.0% |
+| `field_sources` | object | 字段 → 实际来源站点 | 32,702 | 100.0% |
+| `updated_at` | string | UTC ISO | 32,702 | 100.0% |
+
+两点说明：`gender`、`tagline` 目前**全库无值**（抓取端还没写这两个字段），列在表里是让格式定义完整，不是已填充；`cup` 的填充率比三围高 —— 有相当一部分记录只给了罩杯、没给 `bust`/`waist`/`hip` 的具体数字。
 
 规则：
 
@@ -228,7 +250,25 @@ gfriends-info/
 
 规则：已有字段来自更高优先级来源时不覆盖；同优先级来源可以更新值；新来源优先级更高才替换。
 
-注意 `minnano` 名义上是档案第一优先，但它**只在本地跑**（§6.4），CI 里实际写档案的主力在历史上是 `wikipedia` 与 `wikidata`；本地跑过 minnano 的记录，之后 CI 的 wikipedia 数据不会把 minnano 已填的值改回去。实测口径（2027-01-02，`data/Actors` 全量统计 `field_sources`）：档案类字段来自 `minnano` 的有 65,845 处，来自 `wikipedia` 的只有 308 处、`wikidata` 292 处 —— 也就是说 `with_profile` 的 10,449 条**几乎全部是 minnano 的功劳**，wikipedia 只补了简介与少量生日。
+注意 `minnano` 名义上是档案第一优先，但它**只在本地跑**（§6.4），CI 里实际写档案的主力在历史上是 `wikipedia` 与 `wikidata`；本地跑过 minnano 的记录，之后 CI 的 wikipedia 数据不会把 minnano 已填的值改回去。按 `field_sources` 全量统计，档案类字段来自 `minnano` 的远多于其它站点 —— `with_profile` 那批记录**几乎全是 minnano 的功劳**，wikipedia 只补了简介与少量生日。
+
+### 5.4 数据规模
+
+现场实测（`data/Actors/` 当前版本；行内数字由 `tools/sync_readme_stats.py` 随数据更新自动重算）：
+
+| 项 | 实测值 |
+|---|---|
+| 分片 | 48 片，每片 611–734 条 |
+| raw 总计 | 23,766,909 B ≈ 22.7 MiB |
+| 单片 raw | 435,803 – 535,317 B（约 426–523 KiB） |
+| 48 片 gzip 合计 | 2,374,122 B ≈ 2.3 MiB |
+| `index.json` | 6,344 B |
+
+说明：
+
+- 单片 0.42–0.52 MiB，已接近「每片 500 KiB 以内」的建议线；再往上补档案建议把片数从 48 提到 96。
+- 每补一条档案，总量按约 400 B/条的量级增长（取决于简介长度）。不存图片二进制，仓库不会变成 10 GB；但每轮更新都会改写分片，Git 历史会慢慢增长，后续可按年做数据快照或迁移到 R2。
+- 客户端能接受的下载量参考：拉全量 48 片 ≈ 22.7 MiB（gzip 后 ≈ 2.3 MiB）；只查一个人只需 `index.json` + 1 片 ≈ 0.45 MiB。
 
 ## 6. 数据来源与抓取策略
 
@@ -236,8 +276,8 @@ gfriends-info/
 
 | 层 | 内容 | 规模 | 更新方式 |
 |---|---|---|---|
-| L1 索引层 | 名字、别名、头像 URL、gfriends ID | 10.8 万头像条目 → 归并后 **32,555** 条入库（现总数 32,702，含后续新增） | 手动 dispatch 时随 sync 刷新 Filetree |
-| L2 档案层 | 生日、身高、三围、出生地、简介 | 已补 **10,449** 条（`with_profile`，占全库 32%） | 本地跑 minnano（主力）+ dispatch 时抓 wikipedia/wikidata |
+| L1 索引层 | 名字、别名、头像 URL、gfriends ID | 约 10.8 万头像条目归一后入库（条数与头像填充率见 §5.2） | 手动 dispatch 时随 sync 刷新 Filetree |
+| L2 档案层 | 生日、身高、三围、出生地、简介 | `with_profile`（至少填了一个档案字段）的条数与逐字段填充率见 §5.2 | 本地跑 minnano（主力）+ dispatch 时抓 wikipedia/wikidata |
 
 L1 是基础服务，成本低、覆盖广。
 L2 是增值服务，按优先级逐步补，不追求一次抓完全部候选演员。
@@ -292,9 +332,9 @@ L2 是增值服务，按优先级逐步补，不追求一次抓完全部候选�
 
 实测口径（2027-01-01）：扩面池随机抽 30 个干净假名名字，minnano 命中 17 个（57%），单条约 1.8 秒；多人合串（337 个）基本必然查无此人，所以排在最后。
 
-**2027-01-02 首轮扩面结果**：本地按每批 100 个假名跑完 136 批（13,317 个名字，回滚 0 批），假名部分的工作池被判定为空、循环自行退出。实际命中率 **66.4%**（8,838 个新增档案 / 13,317），远高于抽样估计的 57%；单批耗时 190–255 秒。`with_profile` 1,611 → 10,449。
+**2027-01-02 首轮扩面结果**：本地按每批 100 个假名跑完 136 批（13,317 个名字，回滚 0 批），假名部分的工作池被判定为空、循环自行退出。实际命中率 **66.4%**（8,838 个新增档案 / 13,317），远高于抽样估计的 57%；单批耗时 190–255 秒。`with_profile` 的变化见 §5.2。
 
-现在的扩面池剩 22,253 个 key，**全部是非假名（中文译名、罗马字名）**，minnano 按名字检索几乎必然 0 命中。也就是说：继续用 minnano 已挤不出覆盖率，要么换能按中文名/罗马字检索的源，要么另找数据源（见 §11）。
+现在的扩面池剩下的 key **全部是非假名（中文译名、罗马字名）**，minnano 按名字检索几乎必然 0 命中。也就是说：继续用 minnano 已挤不出覆盖率，要么换能按中文名/罗马字检索的源，要么另找数据源（见 §10）。
 
 
 ### 6.4 站点适配器
@@ -314,7 +354,7 @@ L2 是增值服务，按优先级逐步补，不追求一次抓完全部候选�
 
 | 站点 | CI 可达性 | 结论 |
 | --- | --- | --- |
-| `gfriends` | 通（raw / jsDelivr） | 主力，32,555 条头像与别名 |
+| `gfriends` | 通（raw / jsDelivr） | 主力，头像与别名的主源（量见 §5.2） |
 | `wikipedia` | CI 通；**本机 2027-01-02 实测 ja/zh 均超时**（`curl_cffi` chrome 与 `httpx` 双客户端、各 20 秒两次） | CI 里档案主力，30 个名字里 27–29 个有简介与生日，约 1.5 秒/人；适配器只取简介 + 生日 + 出生地，**不取身高/三围**。本机连不上，所以本地补档案只能靠 minnano |
 | `wikidata` | 通（`wbsearchentities` + `wbgetentities`） | 30/30 命中，生日、身高、多语别名，秒级 |
 | `javdatabase` | 通（搜索页 20 个 `/idols/` 链接） | 能抓，但站点用罗马字 slug，中文名匹配经常失败，实测 30 个名字 0 命中；不进默认站点 |
@@ -490,28 +530,7 @@ GET /v1/avatars/{key}
 - 批量接口单独限流，最多 100 个 key/次。
 - 超限返回 `429` 和 `Retry-After`。
 
-## 9. 数据规模
-
-现场实测（2027-01-01，`data/Actors/` 当前版本，紧凑 JSON、48 分片、不存 `raw` 和图片二进制）：
-
-| 项 | 实测值 |
-|---|---|
-| 记录数 | 32,702（`with_profile=10,449`、`with_avatar=32,555`、`with_alias=9,996`） |
-| 分片 | 48 片，每片 611–734 条 |
-| raw 总计 | 23,766,909 B ≈ 22.7 MiB |
-| 单片 raw | 435,803 – 535,317 B（约 426–523 KiB） |
-| 48 片 gzip 合计 | 2,374,122 B ≈ 2.3 MiB |
-| `index.json` | 6,344 B |
-
-说明：
-
-- 单片 0.42–0.52 MiB，已接近「每片 500 KiB 以内」的建议线；再往上补档案建议把片数从 48 提到 96。
-- 档案字段（`with_profile`）从 1,611 补到 10,449 时，总大小从约 20.0 MiB 涨到 22.7 MiB，每条档案约 400 B 量级（取决于简介长度）。
-- 不存图片二进制，仓库不会变成 10 GB；但每轮更新都会改写分片，Git 历史会慢慢增长，后续可按年做数据快照或迁移到 R2。
-- 客户端能接受的下载量参考：拉全量 48 片 ≈ 22.7 MiB（gzip 后 ≈ 2.3 MiB）；只查一个人只需 `index.json` + 1 片 ≈ 0.45 MiB。
-
-
-## 10. 实施阶段
+## 9. 实施阶段
 
 ### 阶段 0：方案与首批名单（已完成）
 
@@ -529,13 +548,13 @@ GET /v1/avatars/{key}
 ### 阶段 2：L1 gfriends 索引（已完成）
 
 - `scraper/sources/gfriends.py`：读 `Filetree.json`（jsDelivr 优先，raw 兜底），按基本名归并。
-- 实跑产出 32,555 条记录，全部带头像；现在总数 32,702（后续新增记录来自档案与别名）。
+- 实跑产出的记录全部带头像；当前总条数见 §5.2（后续新增记录来自档案与别名）。
 
 ### 阶段 3：L2 档案抓取（进行中）
 
 - 适配器：`wikipedia`、`wikidata`、`minnano`、`javdatabase`、`javbus`、`javdb`，另有 `scraper/sources/generic.py`（通用标签抽取器）与 `probe.py`（站点探针）。
 - 实测结果：`wikipedia` 30 个名字命中 27–29（约 1.5 秒/人）；`wikidata` 30/30（生日、身高、多语别名，秒级）；`minnano` 本地 360 个假名命中 277（约 2 秒/人）；`javdatabase` 30 个名字 0 命中（中文名对不上罗马字 slug）；`javbus` 搜索一律 404；`javdb` 200 但是 Cloudflare 验证页。
-- `with_profile` 从 0 → 510（CI 阶段），再由本地 minnano 补到 **10,449**（2027-01-02，136 批 / 13,317 个假名 / 命中率 66.4%），`field_sources` 逐字段记录归属。
+- `with_profile` 从 0 → 510（CI 阶段），再由本地 minnano 补到 §5.2 的当前值（2027-01-02，136 批 / 13,317 个假名 / 命中率 66.4%），`field_sources` 逐字段记录归属。
 - 修掉四个一开始就带着的问题：适配器把网络错误 `except` 掉（导致"整站被墙"被记成"查无此人"）、`--limit` 先截名单再筛到期（固定前 N 人反复跑）、每站每次抓取新建限速器（等于不限速）、请求头手写 `Accept-Encoding: …br` 而环境无 brotli 解码器（整站被当空壳页，`javdatabase` 因此假性不可用）。
 - 2027-01-01 追加：`minnano` 改用 `curl_cffi` 浏览器指纹会话后可抓，新增 `--kana-only` 把名单收窄到假名名。
 
@@ -560,7 +579,7 @@ GET /v1/avatars/{key}
 - API：单查、批量、搜索、404、429、ETag 正常。
 - 规模：L1 全量可跑；L2 增量可控。
 
-## 11. 风险与边界
+## 10. 风险与边界
 
 - 站点可达性已实测（§6.4）：CI 只有 `wikipedia`、`wikidata` 稳定可用，`minnano` 只能在本地跑，`javdb`/`javbus`/`javdatabase` 命中为 0。覆盖率提升受限于此，不是抓取速度问题。
 - 公开仓有 60 天定时停用规则；心跳必须保留。
@@ -571,7 +590,7 @@ GET /v1/avatars/{key}
 - 数据公开时注意来源站点条款和署名要求；不发布 `raw` 页面和 cookie。
 - API 阶段如果流量大，GitHub raw 可能限流；需要 CDN/边缘缓存或迁移到 R2。
 
-## 12. 已拍板与待拍板
+## 11. 已拍板与待拍板
 
 ### 已拍板
 
@@ -586,13 +605,11 @@ GET /v1/avatars/{key}
 ### 待拍板
 
 1. ~~扩面池 1.3 万个假名名字的抓取节奏~~：**已拍板并跑完**（本地每批 100 个、批完 commit + push，136 批 / 13,317 个 / 13 小时，2027-01-02 结束）。
-2. 覆盖率怎么继续往上走：扩面池剩下的 22,253 个 key 全是中文译名/罗马字名，minnano 按名字检索基本 0 命中。要提覆盖率得换能按中文名检索的源、或接付费/自建数据源（`avdbs` 按韩文名可试）。
-3. 三期 API 开工时机：`with_profile` 现在 10,449 / 32,702 ≈ 32%，是等某个阈值还是随时开工（已挪到二期写真元数据之后）。
+2. 覆盖率怎么继续往上走：扩面池剩下的 key（规模见 §6.3）全是中文译名/罗马字名，minnano 按名字检索基本 0 命中。要提覆盖率得换能按中文名检索的源、或接付费/自建数据源（`avdbs` 按韩文名可试）。
+3. 三期 API 开工时机：`with_profile` 现在约 32%（见 §5.2），是等某个阈值还是随时开工（已挪到二期写真元数据之后）。
 4. `image_urls` 的主地址要不要写成 raw GitHub（或补第二域名）：jsDelivr 对部分图片会 301 到 raw、行为按文件而异，HEAD 与 GET 也不一致；目前数据保持 jsDelivr 主地址 + raw 写进 `source_urls` 备用，客户端需能跟随跳转。
 
-> 2027-01-02 曾把“jsDelivr / raw 全部超时、只有 gcore 可用”写进 §14，重测无法复现，该结论已作废（见 §14 的更正说明）。
-
-## 13. 数据服务契约
+## 12. 数据服务契约
 
 本仓库承诺：
 
@@ -614,97 +631,3 @@ GET /v1/avatars/{key}
 ---
 
 实现时按本仓库自己的节奏推进；本方案不涉及任何客户端项目。
-
-## 14. 落地记录（2027-01-01）
-
-**首版数据**：`data/Actors/index.json` + `shard-00..47.json`，32,555 条，合计 20,157,500 B（19.2 MiB），单片约 380–470 KiB。
-`python -m tools.validate` 通过；`pytest` 15 项通过。
-
-**从 Filetree 到记录的实测口径**：
-
-| 步骤 | 数量 |
-|---|---:|
-| `Filetree.json` 叶子（头像条目） | 107,768 |
-| 唯一目标文件名 | 34,445 |
-| 名字过短被跳过（`MIN_NAME_LEN=2`） | 68 |
-| 按"基本名"归并后入库 | 32,555 |
-
-**名字归一规则**（`scraper/models.py`）：
-
-- 去 `AI-Fix-` 前缀（这是文件名的图像处理标记，不是人名）。
-- 只有带分隔符的编号才剥：`桐谷まつり-131.jpg` → `桐谷まつり`（这类名字有 1,544 个）。
-- 不带分隔符的尾数**不剥**：`Misaki19`、`ラブデジ9`、`屑男BOX3` 这类 28 个名字原样保留 —— 它们可能是真名或系列名，剥掉会把不同的人并成一个 key。
-- 展示名优先取"与 key 一致"的写法；带编号的旧写法进 `aliases`。
-
-**头像 URL**：jsDelivr（`cdn.jsdelivr.net/gh/gfriends/gfriends@master/Content/...`）为主，raw GitHub 写进 `source_urls` 作备用。首版实测（2027-01-01）jsDelivr 可取（HEAD 200）、raw 在同一网络下超时，所以顺序不能反。每人最多留 4 张。
-
-**2027-01-02 复测（纠正 2027-01-01 的错误结论）**：当天一度测得 `cdn.jsdelivr.net`、`fastly.jsdelivr.net`、`raw.githubusercontent.com` 全部超时，据此写成“只有 gcore 可用”，**这个结论不可复现，已作废**。同一台机器重测：DNS 与 TCP 443 全部正常（cdn 与 gcore 同为 Cloudflare 的 104.16.179–180.112，raw 为 185.199.108–111.133），`curl_cffi`（chrome 指纹）与 PowerShell 两种客户端访问 cdn/gcore/raw 均 200，随机抽 40 条 `image_urls` 40/40 返回 200，平均约 0.8 秒/张。
-
-真正值得注意的是**跳转**：jsDelivr 对 gfriends 的部分图片不亲自出图，而是 301 到 raw ——
-
-```text
-GET https://cdn.jsdelivr.net/gh/gfriends/gfriends@master/Content/y-Minnano/AI-Fix-AYUMI.jpg
-→ 301, Location: https://raw.githubusercontent.com/gfriends/gfriends/master/Content/y-Minnano/AI-Fix-AYUMI.jpg
-```
-
-同一时刻 `Filetree.json`（6.5 MB）、`README.md` 等文件是直出 200，那张 JPG 用 HEAD 请求也返回 200。也就是说 jsDelivr 的行为按文件而异、HEAD 与 GET 还不一致，**“jsDelivr 为主”在图片上并不成立，至少要有一部分图片最终落在 raw**。所以：客户端必须能跟随 301（不能假设 jsDelivr 一定自己缓存图片），`image_urls` 暂不需要改动。
-
-**踩过的坑**：
-
-1. 先按"任意尾数都剥"实现，结果 `演员0000`/`演员0010` 这种编号被剥成同一个 key，`pack()` 直接报重复 key —— 说明这条规则对真名同样有破坏性，遂收紧为"必须带分隔符"。
-2. 首版数据用旧规则生成过一遍，重跑时 `merge()` 把旧名（`葵-1`）当新别名并进新记录，`validate` 报"aliases 不应包含 name 本身"。修法：`merge()` 允许"新名与 key 一致"时接管展示名、旧名退进别名，然后重建数据。
-
-**仓库与线上校验（2027-01-01）**：仓库 `zm3788/gfriends-info` 为**公开**仓，`main` 首次推送 `23d3ba0`，78 个文件、约 19.5 MB。
-
-`tools/verify_published.py` 按客户端方式走 HTTP 复核通过：
-
-```text
-index: 6339B schema=1 shards=48 total=32555
-48 片全部校验通过: total=32555 keys=32555 raw 备用地址=200
-```
-
-即线上 48 片的 `bytes`/`sha256`/`count` 与 `index.json` 完全一致、`key` 无重复、桶归属正确 —— 也顺带证明 `.gitattributes` 的 `eol=lf` 生效（换成 CRLF 会立刻 sha256 不符）。
-
-公开仓还有个附带好处：Actions 对公开仓库的标准 runner **不计分钟数**，恢复定时抓取时不会挤占账号额度。
-
-### 14.1 首版之后的状态（2027-01-02，当前口径）
-
-§14 上表与那一段校验输出是**首版**（19.2 MiB / 32,555 条 / 15 个用例）的记录，保留作历史。当前实际状态：
-
-| 项 | 当前值（2027-01-02） |
-|---|---|
-| 记录数 / 分片 | 32,702 / 48（每片 611–734 条） |
-| raw 总计 | 23,766,909 B ≈ 22.7 MiB（gzip 合计 2,374,122 B ≈ 2.27 MiB） |
-| `stats` | `with_profile=10,449`、`with_avatar=32,555`、`with_alias=9,996` |
-| `updated_at` | `2027-01-01T17:25:33Z` |
-| 工作池 | 扩面池 22,253（假名部分已抓完，剩全非假名）、复核池 10,449 |
-| 单测 | 38 项（`tests/` 7 个文件：actors_store / generic / new_sources / sync_behavior / minnano / work_pool） |
-| 本地补档案战果 | 136 批 / 13,317 个假名 / 回滚 0 批 / 命中率 66.4% / 单批 190–255 秒 |
-
-本地 `python -m tools.validate` 通过、`pytest` 38 项通过。**线上复核脚本本机暂不可用**：2027-01-02 实测 `raw.githubusercontent.com` 与 `cdn.jsdelivr.net` 均超时，`tools/verify_published.py` 默认走 raw 会直接超时；只有 `gcore.jsdelivr.net` 可用（1.1 秒），可钉 commit 复核：
-
-```text
-https://gcore.jsdelivr.net/gh/zm3788/gfriends-info@<commit-sha>/data/Actors/index.json
-```
-
-`tools/verify_published.py` 的历史输出（2027-01-01 06:25，`with_profile` 当时还是 510，保留作对照）：
-
-```text
-取数地址: https://raw.githubusercontent.com/zm3788/gfriends-info/main/data/Actors
-index: 6341B schema=1 shards=48 total=32579
-updated_at: 2027-01-01T06:25:04Z stats={'with_profile': 510, 'with_avatar': 32555, 'with_alias': 432}
-48 片全部校验通过: total=32579 keys=32579
-jsDelivr 参考: updated_at=2027-01-01T03:40:10Z(分支缓存会滞后,只可用于按 commit 固定的地址)
-```
-
-即线上 48 片的 `bytes`/`sha256`/`count` 与 `index.json` 完全一致、`key` 无重复；jsDelivr `@main` 当时仍停在 `03:40` 的旧版本，印证了 §3.1 的结论。
-
-自动补档案的节奏（**2027-01-02 现状**）：
-
-- Actions 的定时与 push 触发都已停用，`wikipedia,wikidata` 只有手动 dispatch 才会跑；
-- 覆盖率这轮是靠本地 minnano 打的：136 批 × 100 个假名，每批 `validate` → commit → push，回滚 0 批；
-- minnano 拿到的生日/三围在字段优先级里高于 wikipedia，将来恢复 CI 也不会被覆盖；
-- 假名部分已抓完，扩面池剩下的 22,253 个 key 全是中文译名/罗马字名，minnano 查不到。
-
-工作池从数据派生（§6.3），所以本地跑的就是「数据里还没档案的人」，不再围着 3,391 个种子名字转。
-

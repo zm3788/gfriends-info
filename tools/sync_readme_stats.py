@@ -1,8 +1,8 @@
 """把 README / TODO / 数据格式说明里的数值同步到 `data/Actors/` 的当前实测口径。
 
-数据每更新一轮（本地补档案、CI 抓取、手动 pack），文档里的条数、字节数、字节范围、gzip
-合计、`stats` 就会过期。这个脚本读 `index.json` 与分片现算，再按固定锚点替换三份文档里的
-数字，供批处理脚本与 workflow 在提交前调用。
+数据每更新一轮（本地补档案、CI 抓取、手动 pack），文档里的条数、逐字段条数与填充率、字节数、
+字节范围、gzip 合计、`stats` 就会过期。这个脚本读 `index.json` 与分片现算，再按固定锚点替换
+三份文档里的数字，供批处理脚本与 workflow 在提交前调用。
 
 用法：
 
@@ -14,6 +14,8 @@
 - 只改数字与日期，不改叙述文字；锚点写死在下面的正则里，某条锚点匹配不到会明确报出来
   （文档被大改过时应该看到这个告警，而不是静默跳过）。
 - 不做格式化/排版，避免把人工整理过的表格结构改坏。
+- 数据当前状态只写在 README §5.2（字段定义与当前状态）与 §5.4（数据规模）两处，
+  叙述里不要再手写条数，改到这里加锚点。
 """
 
 from __future__ import annotations
@@ -31,6 +33,28 @@ ROOT = Path(__file__).resolve().parents[1]
 
 DOC_TARGETS = ("README.md", "TODO.md", "data/Actors/README.md")
 
+#: README §5.2 字段表的行顺序；每行都按「字段 → 条数 → 填充率」替换
+FIELD_ROWS = (
+    "key",
+    "name",
+    "aliases",
+    "gender",
+    "birthday",
+    "birthplace",
+    "height",
+    "bust",
+    "waist",
+    "hip",
+    "cup",
+    "overview",
+    "tagline",
+    "image_urls",
+    "provider_ids",
+    "source_urls",
+    "field_sources",
+    "updated_at",
+)
+
 
 def _fmt(value: int) -> str:
     return f"{value:,}"
@@ -38,6 +62,10 @@ def _fmt(value: int) -> str:
 
 def _mib(value: int) -> str:
     return f"{value / 1048576:.1f}"
+
+
+def _pct(part: int, whole: int) -> str:
+    return f"{part * 100 / whole:.1f}" if whole else "0.0"
 
 
 def _today() -> str:
@@ -53,19 +81,30 @@ def _today() -> str:
     return datetime.now(tz).date().isoformat()
 
 
+def _filled(value: object) -> bool:
+    """空字段省略是数据约定，所以只有非空值才算「填了」。"""
+    return value not in (None, "", [], {})
+
+
 def measure(root: Path) -> dict[str, object]:
     """读盘算出文档需要的全部数值。"""
     data = root / "data" / "Actors"
     index_path = data / "index.json"
     index = json.loads(index_path.read_text(encoding="utf-8"))
     shards = index["shards"]
+    total = int(index["total"])
 
     raw_total = 0
     gzip_total = 0
+    field_counts = dict.fromkeys(FIELD_ROWS, 0)
     for item in shards:
         raw = (data / item["name"]).read_bytes()
         raw_total += len(raw)
         gzip_total += len(gzip.compress(raw, 6))
+        for actor in json.loads(raw.decode("utf-8"))["items"]:
+            for name in FIELD_ROWS:
+                if _filled(actor.get(name)):
+                    field_counts[name] += 1
 
     counts = [item["count"] for item in shards]
     sizes = [item["bytes"] for item in shards]
@@ -73,7 +112,8 @@ def measure(root: Path) -> dict[str, object]:
     with_profile = int(stats["with_profile"])
 
     return {
-        "total": int(index["total"]),
+        "total": total,
+        "shard_count": int(index["shard_count"]),
         "with_profile": with_profile,
         "with_avatar": int(stats["with_avatar"]),
         "with_alias": int(stats["with_alias"]),
@@ -90,9 +130,10 @@ def measure(root: Path) -> dict[str, object]:
         "kib_min": sizes and round(min(sizes) / 1024),
         "kib_max": sizes and round(max(sizes) / 1024),
         # 扩面池 = 一条档案字段都没有的 key，与 index.json 的 with_profile 同口径。
-        "expand": int(index["total"]) - with_profile,
+        "expand": total - with_profile,
         "refresh": with_profile,
-        "profile_pct": round(with_profile * 100 / int(index["total"])) if index["total"] else 0,
+        "profile_pct": _pct(with_profile, total),
+        "fields": field_counts,
         # 文档里的日期按用户时区算（见 _today），与本地跑出来的口径保持一致。
         "today": _today(),
     }
@@ -109,30 +150,69 @@ def sync_readme(text: str, v: dict[str, object]) -> tuple[str, list[str]]:
     missing: list[str] = []
     t = text
 
+    # ---- §5.2 总体情况 ----
     t = _sub(
         t,
-        r"发布 \*\*[\d,]+ 条 / 48 片 / [\d,]+ B（约 [\d.]+ MiB）\*\*，其中 "
-        r"`with_profile=[\d,]+`、`with_avatar=[\d,]+`、`with_alias=[\d,]+`（[\d-]+ 实测）",
-        f"发布 **{_fmt(v['total'])} 条 / 48 片 / {_fmt(v['raw_total'])} B（约 {v['mib']} MiB）**，其中 "
-        f"`with_profile={_fmt(v['with_profile'])}`、`with_avatar={_fmt(v['with_avatar'])}`、"
-        f"`with_alias={_fmt(v['with_alias'])}`（{v['today']} 实测）",
+        r"(\| 记录数 \| )[\d,]+( \|)",
+        rf"\g<1>{_fmt(v['total'])}\g<2>",
         missing,
-        "README 头部状态行",
+        "README 5.2 记录数行",
     )
     t = _sub(
         t,
-        r"（现总数 [\d,]+，含后续新增）",
-        f"（现总数 {_fmt(v['total'])}，含后续新增）",
+        r"\| 分片 \| \d+ 片 \|",
+        f"| 分片 | {v['shard_count']} 片 |",
         missing,
-        "README 6.1 L1 行",
+        "README 5.2 分片行",
     )
     t = _sub(
         t,
-        r"已补 \*\*[\d,]+\*\* 条（`with_profile`，占全库 \d+%）",
-        f"已补 **{_fmt(v['with_profile'])}** 条（`with_profile`，占全库 {v['profile_pct']}%）",
+        r"(\| `stats\.with_profile` \| )[\d,]+（[\d.]+%）( \|)",
+        rf"\g<1>{_fmt(v['with_profile'])}（{v['profile_pct']}%）\g<2>",
         missing,
-        "README 6.1 L2 行",
+        "README 5.2 with_profile 行",
     )
+    t = _sub(
+        t,
+        r"(\| `stats\.with_avatar` \| )[\d,]+( \|)",
+        rf"\g<1>{_fmt(v['with_avatar'])}\g<2>",
+        missing,
+        "README 5.2 with_avatar 行",
+    )
+    t = _sub(
+        t,
+        r"(\| `stats\.with_alias` \| )[\d,]+( \|)",
+        rf"\g<1>{_fmt(v['with_alias'])}\g<2>",
+        missing,
+        "README 5.2 with_alias 行",
+    )
+    t = _sub(
+        t,
+        r"(\| `updated_at` \| `)[^`]*(` \|)",
+        rf"\g<1>{v['updated_at']}\g<2>",
+        missing,
+        "README 5.2 updated_at 行",
+    )
+    t = _sub(
+        t,
+        r"(剩下的 )[\d,]+( 条只有身份与头像)",
+        rf"\g<1>{_fmt(v['expand'])}\g<2>",
+        missing,
+        "README 5.2 扩面池句",
+    )
+
+    # ---- §5.2 逐字段表 ----
+    fields: dict[str, int] = v["fields"]  # type: ignore[assignment]
+    for name in FIELD_ROWS:
+        t = _sub(
+            t,
+            r"(\| `" + re.escape(name) + r"` \|[^|]*\|[^|]*\| )[\d,]+( \| )[\d.]+%",
+            rf"\g<1>{_fmt(fields[name])}\g<2>{_pct(fields[name], int(v['total']))}%",
+            missing,
+            f"README 5.2 字段 {name}",
+        )
+
+    # ---- §6.3 工作池 ----
     t = _sub(
         t,
         r"(\| 扩面池 `expand` \|[^\n]*\| )[\d,]+",
@@ -150,31 +230,23 @@ def sync_readme(text: str, v: dict[str, object]) -> tuple[str, list[str]]:
     return t, missing
 
 
-def sync_stats_tables(text: str, v: dict[str, object]) -> tuple[str, list[str]]:
-    """README 第 9 节与 14.1 节的表格行格式相同，一次替换两处。"""
+def sync_size_table(text: str, v: dict[str, object]) -> tuple[str, list[str]]:
+    """README §5.4 数据规模表。"""
     missing: list[str] = []
     t = text
-    t = _sub(
-        t,
-        r"\| 记录数 \| [\d,]+（`with_profile=[\d,]+`、`with_avatar=[\d,]+`、`with_alias=[\d,]+`） \|",
-        f"| 记录数 | {_fmt(v['total'])}（`with_profile={_fmt(v['with_profile'])}`、"
-        f"`with_avatar={_fmt(v['with_avatar'])}`、`with_alias={_fmt(v['with_alias'])}`） |",
-        missing,
-        "README 记录数行",
-    )
     t = _sub(
         t,
         r"\| 分片 \| 48 片，每片 [\d,]+–[\d,]+ 条 \|",
         f"| 分片 | 48 片，每片 {_fmt(v['count_min'])}–{_fmt(v['count_max'])} 条 |",
         missing,
-        "README 分片行",
+        "README 5.4 分片行",
     )
     t = _sub(
         t,
         r"\| raw 总计 \| [\d,]+ B ≈ [\d.]+ MiB \|",
         f"| raw 总计 | {_fmt(v['raw_total'])} B ≈ {v['mib']} MiB |",
         missing,
-        "README raw 总计行",
+        "README 5.4 raw 总计行",
     )
     t = _sub(
         t,
@@ -182,21 +254,21 @@ def sync_stats_tables(text: str, v: dict[str, object]) -> tuple[str, list[str]]:
         f"| 单片 raw | {_fmt(v['size_min'])} – {_fmt(v['size_max'])} B"
         f"（约 {_fmt(v['kib_min'])}–{_fmt(v['kib_max'])} KiB） |",
         missing,
-        "README 单片 raw 行",
+        "README 5.4 单片 raw 行",
     )
     t = _sub(
         t,
         r"\| 48 片 gzip 合计 \| [\d,]+ B ≈ [\d.]+ MiB \|",
         f"| 48 片 gzip 合计 | {_fmt(v['gzip_total'])} B ≈ {v['gzip_mib']} MiB |",
         missing,
-        "README gzip 行",
+        "README 5.4 gzip 行",
     )
     t = _sub(
         t,
         r"\| `index\.json` \| [\d,]+ B \|",
         f"| `index.json` | {_fmt(v['index_bytes'])} B |",
         missing,
-        "README index 行",
+        "README 5.4 index 行",
     )
     return t, missing
 
@@ -246,7 +318,7 @@ def sync_data_readme(text: str, v: dict[str, object]) -> tuple[str, list[str]]:
 
 def _handle_readme(text: str, values: dict[str, object]) -> tuple[str, list[str]]:
     text, gaps = sync_readme(text, values)
-    text, more = sync_stats_tables(text, values)
+    text, more = sync_size_table(text, values)
     return text, gaps + more
 
 
