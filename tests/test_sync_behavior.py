@@ -133,3 +133,29 @@ def test_sync_l2_stops_at_budget_and_still_packs(monkeypatch, tmp_path):
     assert stats["budget_exhausted"] is True
     assert stats["skipped"] < len(names)  # 没把 8 个都跑完
     assert packed, "收尾时仍然要写盘"
+
+
+def _crashing_source():
+    async def profile(name, limiter=None, hints=()):
+        raise RuntimeError("适配器解析崩了")
+
+    return SimpleNamespace(profile=profile)
+
+
+def test_one_site_crash_does_not_kill_the_round(monkeypatch, tmp_path):
+    """整轮只有最后一次 pack(): 单站抛非 SourceError 异常时必须继续,不能把抓到的那份丢掉。"""
+    packed = _bind_sync(monkeypatch, tmp_path)
+    monkeypatch.setattr(aggregate.sources, "boom", _crashing_source(), raising=False)
+    ok_result = {
+        "某甲": SimpleNamespace(
+            fields={"height": 167}, aliases=[], image_urls=[], provider_id="1", source_url="https://example.com/x"
+        )
+    }
+    monkeypatch.setattr(aggregate.sources, "good", _slow_source(0.0, hits=ok_result), raising=False)
+
+    stats = asyncio.run(aggregate.sync_l2(["某甲"], ["boom", "good"], verbose=False))
+    assert stats["crashed"] == 1
+    assert stats["sites_detail"]["boom"]["crashed"] == 1
+    # 站点没被记成故障(崩的是解析代码,不是站点不可达),不触发熔断
+    assert stats["site_failures"] == 1
+    assert packed and packed[0][0]["height"] == 167, "另一站抓到的结果必须落盘"

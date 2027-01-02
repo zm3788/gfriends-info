@@ -442,7 +442,9 @@ async def sync_l2(
         "site_failures": 0,
         "alias_attempts": 0,
         "alias_hits": 0,
-        "sites_detail": {site: {"record": 0, "none": 0, "error": 0, "breaker": 0} for site in sites},
+        # 适配器自己崩了(解析 bug、读超时)的站次数: 算错误,但不算站点故障,别让它触发熔断
+        "crashed": 0,
+        "sites_detail": {site: {"record": 0, "none": 0, "error": 0, "breaker": 0, "crashed": 0} for site in sites},
         "errors": [],
     }
     deadline = started + budget_seconds if budget_seconds else None
@@ -466,9 +468,17 @@ async def sync_l2(
                 stats["alias_attempts"] += 1
             query_results: list[dict[str, Any]] = []
             outcomes = await asyncio.gather(
-                *(_profile_one(query, site, state, limiters[site], hints) for site in sites)
+                *(_profile_one(query, site, state, limiters[site], hints) for site in sites),
+                # 一个适配器抛非 SourceError 的异常(解析崩、httpx 读超时)不能把整轮带走:
+                # 整轮只有最后一次 pack(),异常冒出来等于这一轮抓到的全丢。
+                return_exceptions=True,
             )
-            for site, (record, error, status) in zip(sites, outcomes):
+            for site, outcome in zip(sites, outcomes):
+                if isinstance(outcome, BaseException):
+                    record, error, status = None, f"{type(outcome).__name__}: {outcome}", "crashed"
+                    stats["crashed"] += 1
+                else:
+                    record, error, status = outcome
                 stats["sites_detail"][site][status] += 1
                 answered_any = answered_any or status in ("record", "none")
                 if error:

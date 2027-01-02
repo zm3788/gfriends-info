@@ -7,3 +7,6 @@ __pycache__/
 # 本地临时文件
 .tmp/
 *.log
+
+# uv 的锁文件(本地跑 uv run 会生成,仓库不跟踪)
+uv.lock
