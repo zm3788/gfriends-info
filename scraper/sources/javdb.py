@@ -11,7 +11,7 @@ import re
 from typing import Any
 from urllib.parse import quote
 
-from scraper.sources.base import RateLimiter, SourceError, SourceResult, get_text, make_client
+from scraper.sources.base import RateLimiter, SourceError, SourceResult, get_text, make_client, name_matches
 
 BASE = "https://javdb.com"
 SEARCH = BASE + "/search?q={query}&f=actor"
@@ -61,17 +61,27 @@ def parse_profile(html: str, url: str) -> SourceResult | None:
     )
 
 
-async def profile(name: str, limiter: RateLimiter | None = None) -> SourceResult | None:
+async def profile(
+    name: str,
+    limiter: RateLimiter | None = None,
+    hints: "tuple[str, ...] | list[str]" = (),
+) -> SourceResult | None:
     limiter = limiter or RateLimiter(0.5)
     async with make_client() as client:
         await limiter.wait()
         search_html = await get_text(client, SEARCH.format(query=quote(name)))
         best: tuple[int, str] | None = None
+        fallback: tuple[int, str] | None = None
         for href, label in ACTOR_HREF.findall(search_html):
             label = label.strip()
-            if name and (name in label or label in name):
+            matched = name_matches(label, name, hints)
+            if not matched:
+                continue
+            if matched == name:
                 best = (len(label), href)
                 break
+            fallback = fallback or (len(label), href)
+        best = best or fallback
         if best is None:
             return None
         await limiter.wait()

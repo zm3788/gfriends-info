@@ -46,7 +46,11 @@ def parse_extract(title: str, text: str, url: str) -> SourceResult | None:
     return SourceResult(fields=fields, provider_id=title, source_url=url)
 
 
-async def profile(name: str, limiter: RateLimiter | None = None) -> SourceResult | None:
+async def profile(
+    name: str,
+    limiter: RateLimiter | None = None,
+    hints: "tuple[str, ...] | list[str]" = (),
+) -> SourceResult | None:
     limiter = limiter or RateLimiter(1.0)
     errors: list[str] = []
     answered = False

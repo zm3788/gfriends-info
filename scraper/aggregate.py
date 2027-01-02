@@ -36,6 +36,9 @@ SITE_FAIL_THRESHOLD = 3
 MISS_DAYS = 7
 #: 档案字段(与 ``actors_store._stats_of`` 同口径): 任一非空即算"有档案"
 PROFILE_FIELDS = actors_store.PROFILE_FIELDS
+#: "还缺东西"的判据: 这几项只要缺一项,就值得拿别名再查一遍;全齐的人才停手。
+#: 不含 ``overview`` —— 简介来自 wikipedia,别名改写帮不上忙,不该为它反复重查。
+COMPLETENESS_FIELDS = ("birthday", "height", "bust", "waist", "hip")
 #: 工作池来源
 #: - ``data``(默认): 从已发布数据派生 —— 扩面池(无档案)在前,复核池(有档案)在后
 #: - ``seed``: 老的固定名单(``priority.txt`` + ``extra.txt``),只在冷启动或手工指定时用
@@ -196,6 +199,16 @@ def load_names(limit: int | None = None) -> list[str]:
     return names[:limit] if limit else names
 
 
+def needs_more(item: dict[str, Any] | None) -> bool:
+    """档案还缺关键项(生日/身高/三围)时返回 True。
+
+    别名追问看这个,不看 :func:`has_profile`: 一个人有生日但三围全空,正是别名
+    (旧芸名、改名前的写法)能补上的典型情形。
+    """
+    item = item or {}
+    return any(item.get(field) in (None, "", 0) for field in COMPLETENESS_FIELDS)
+
+
 def has_profile(item: dict[str, Any]) -> bool:
     """与 ``actors_store._stats_of`` 同口径: 任一档案字段非空即算有档案。"""
     return any(item.get(field) not in (None, "", 0) for field in PROFILE_FIELDS)
@@ -208,6 +221,69 @@ COMPOSITE_PATTERN = re.compile(r"[()（）/|、]")
 
 def _is_composite(name: str) -> bool:
     return bool(COMPOSITE_PATTERN.search(name))
+
+
+#: 主名查不到时,再拿几个别名当检索词。别名的来源是 gfriends 同一个 key 的其它文件名
+#: (同一个人换了写法),不是别的人,所以可以放心当检索词用。
+MAX_ALIAS_QUERIES = 2
+#: 别名太长基本是描述而不是名字,丢掉
+ALIAS_MAX_LEN = 24
+_LATIN_NAME = re.compile(r"[A-Za-z0-9 .'\u2019\-]+")
+
+
+def _script_rank(text: str) -> int:
+    """检索词的字体优先级: 假名(日文站能查) > 罗马字(英文/日文 wiki 能查) > 汉字/其它。
+
+    中文译名在这些站基本查不到,所以排在最后 —— 前面两种写法都试过了才轮到它。
+    """
+    if has_kana(text):
+        return 0
+    if _LATIN_NAME.fullmatch(text):
+        return 1
+    return 2
+
+
+def alias_queries(name: str, item: dict[str, Any] | None = None, limit: int = MAX_ALIAS_QUERIES) -> list[str]:
+    """除主名之外还要试的检索词。
+
+    只挑"换一种写法"的别名: 多人合串(``A(B、C)``)、带年份、过长、与主名重复的都丢掉。
+    顺序按 :func:`_script_rank`,同组内字典序 —— 保证同样的数据每次跑出来顺序一致。
+    """
+    if limit <= 0:
+        return []
+    raw = (item or {}).get("aliases") or []
+    picked: list[str] = []
+    seen = {name}
+    for alias in sorted((normalize_name(alias) for alias in raw), key=lambda a: (_script_rank(a), a)):
+        if not alias or alias in seen:
+            continue
+        if not 2 <= len(alias) <= ALIAS_MAX_LEN:
+            continue
+        if _is_composite(alias) or re.search(r"\d{4}", alias):
+            continue
+        seen.add(alias)
+        picked.append(alias)
+        if len(picked) >= limit:
+            break
+    return picked
+
+
+def query_chain(
+    name: str, item: dict[str, Any] | None = None, alias_limit: int = MAX_ALIAS_QUERIES
+) -> list[str]:
+    """本轮为一个人准备的检索词: 主名在前,别名按字体优先级跟在后面。"""
+    return [name] + alias_queries(name, item, alias_limit)
+
+
+def hints_of(name: str, item: dict[str, Any] | None = None) -> list[str]:
+    """给适配器做"同名不同写法"匹配用的别名;不产生额外请求,所以多给几个。"""
+    return alias_queries(name, item, limit=4)
+
+
+def has_kana_any(name: str, item: dict[str, Any] | None = None) -> bool:
+    """主名或任一别名里有假名 —— 日文站(minnano)对这几种写法才有命中。"""
+    aliases = (item or {}).get("aliases") or []
+    return has_kana(name) or any(has_kana(alias) for alias in aliases if isinstance(alias, str))
 
 
 def derived_pools() -> tuple[list[str], list[str]]:
@@ -271,7 +347,11 @@ def _hash_fields(fields: dict[str, Any]) -> str:
 
 
 async def _profile_one(
-    name: str, site: str, state: State, limiter: RateLimiter
+    name: str,
+    site: str,
+    state: State,
+    limiter: RateLimiter,
+    hints: list[str] | None = None,
 ) -> tuple[dict[str, Any] | None, str | None, str]:
     """抓一个站点。
 
@@ -279,6 +359,8 @@ async def _profile_one(
     用来区分"站点连不上或被拦"和"站点查了但没这个人" —— 前者不该让这个人背失败次数,
     后者也不该被算成故障。javdb 那种返回 200 却解析不出任何东西的,会落在 ``none`` 上,
     靠这个计数才看得出来。
+
+    ``hints`` 是同一个人的别名(同主名不同写法), 让适配器在结果列表里多认几种写法。
     """
     if not state.site_ready(site):
         return None, f"{site} 熔断中", "breaker"
@@ -286,7 +368,7 @@ async def _profile_one(
     if module is None:
         return None, f"{site} 没有适配器", "error"
     try:
-        result = await module.profile(name, limiter)
+        result = await module.profile(name, limiter, hints=hints or ())
     except SourceError as exc:
         state.site_failed(site, str(exc))
         return None, str(exc), "error"
@@ -305,8 +387,18 @@ async def _profile_one(
     return record, None, "record"
 
 
-async def sync_l2(names: list[str], sites: list[str], verbose: bool = True) -> dict[str, Any]:
-    """按名单逐人抓档案;每人多站点结果按优先级合并,最后整轮写盘。"""
+async def sync_l2(
+    names: list[str],
+    sites: list[str],
+    verbose: bool = True,
+    alias_limit: int = MAX_ALIAS_QUERIES,
+) -> dict[str, Any]:
+    """按名单逐人抓档案;每人多站点结果按优先级合并,最后整轮写盘。
+
+    检索词的用法: **主名先查**,主名在本轮所有站点都查不到时,再拿别名(同一个人换
+    写法,常见的是旧芸名)当检索词补一到两次。只对"档案还缺关键项"的人这么做(见
+    :func:`needs_more`)—— 生日、身高、三围全齐的人再追问别名只是白花时间。
+    """
     started = time.monotonic()
     state = State()
     records = existing_records()
@@ -319,6 +411,8 @@ async def sync_l2(names: list[str], sites: list[str], verbose: bool = True) -> d
         "skipped": 0,
         "site_outage": 0,
         "site_failures": 0,
+        "alias_attempts": 0,
+        "alias_hits": 0,
         "sites_detail": {site: {"record": 0, "none": 0, "error": 0, "breaker": 0} for site in sites},
         "errors": [],
     }
@@ -327,17 +421,29 @@ async def sync_l2(names: list[str], sites: list[str], verbose: bool = True) -> d
             stats["skipped"] += 1
             continue
         current = records.get(key_of(name))
+        hints = hints_of(name, current)
+        # 档案还缺关键项的人才值得用别名再查一遍(见 needs_more)
+        queries = query_chain(name, current, alias_limit) if (current and needs_more(current)) else [name]
         results: list[dict[str, Any]] = []
         answered_any = False
-        for site in sites:
-            record, error, status = await _profile_one(name, site, state, limiters[site])
-            stats["sites_detail"][site][status] += 1
-            answered_any = answered_any or status in ("record", "none")
-            if error:
-                stats["site_failures"] += 1
-                stats["errors"].append(f"{name}/{site}: {error}"[:200])
-            if record:
-                results.append(record)
+        for query_index, query in enumerate(queries):
+            if query_index:
+                stats["alias_attempts"] += 1
+            query_results: list[dict[str, Any]] = []
+            for site in sites:
+                record, error, status = await _profile_one(query, site, state, limiters[site], hints)
+                stats["sites_detail"][site][status] += 1
+                answered_any = answered_any or status in ("record", "none")
+                if error:
+                    stats["site_failures"] += 1
+                    stats["errors"].append(f"{query}/{site}: {error}"[:200])
+                if record:
+                    query_results.append(record)
+            if query_results:
+                if query_index:
+                    stats["alias_hits"] += 1
+                results = query_results
+                break
         if not results:
             if answered_any:
                 # 站点正常回答,只是没有这个人的资料

@@ -31,7 +31,11 @@ def parse_star(html: str, url: str) -> SourceResult | None:
     return result
 
 
-async def profile(name: str, limiter: RateLimiter | None = None) -> SourceResult | None:
+async def profile(
+    name: str,
+    limiter: RateLimiter | None = None,
+    hints: "tuple[str, ...] | list[str]" = (),
+) -> SourceResult | None:
     limiter = limiter or RateLimiter(0.5)
     cookie = {"Cookie": "age=verified; dv=1", "Referer": BASE + "/"}
     async with make_client(timeout=20.0, headers=cookie) as client:

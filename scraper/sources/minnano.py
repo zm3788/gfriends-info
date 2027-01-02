@@ -18,7 +18,7 @@ from typing import Any
 from urllib.parse import quote
 
 from scraper.sources import generic
-from scraper.sources.base import RateLimiter, SourceError, SourceResult
+from scraper.sources.base import RateLimiter, SourceError, SourceResult, name_matches
 from scraper.sources.browser import BrowserSession
 
 BASE = "https://www.minnano-av.com"
@@ -48,17 +48,24 @@ def _text(html: str) -> str:
     return re.sub(r"<[^>]+>", " ", html).replace("&nbsp;", " ")
 
 
-def _pick(html: str, name: str) -> str | None:
-    """在搜索结果里挑最像目标名字的演员页;名字不完全一致就不硬匹配。"""
-    best: tuple[float, str] | None = None
+def _pick(html: str, name: str, hints: "tuple[str, ...] | list[str]" = ()) -> str | None:
+    """在搜索结果里挑最像目标名字的演员页;名字不完全一致就不硬匹配。
+
+    ``hints`` 是同一个人的其它写法(别名): 主名对不上时用别名再认一次,仍是"互相包含"
+    的老规矩 —— 只放宽写法,不放宽名字,免得串到同名的另一个人身上。
+    """
+    best: tuple[tuple[int, float], str] | None = None
     for href, label in ACTOR_LINK.findall(html):
         label = label.strip()
-        if not label:
+        matched = name_matches(label, name, hints)
+        if not matched:
             continue
-        if name in label or label in name:
-            score = len(set(label) & set(name)) / max(len(set(name)), 1)
-            if best is None or score > best[0]:
-                best = (score, href)
+        # 主名对上的永远优先于只用别名对上的: 别名只是"再认一次"的兜底,
+        # 别让它把主名对应的大页挤掉(实操里别名那条经常是资料更少的旧条目)。
+        score = len(set(label) & set(matched)) / max(len(set(matched)), 1)
+        rank = (1 if matched == name else 0, score)
+        if best is None or rank > best[0]:
+            best = (rank, href)
     return best[1] if best else None
 
 
@@ -112,12 +119,16 @@ def parse_profile(html: str, url: str) -> SourceResult | None:
     return SourceResult(fields=fields, aliases=aliases, provider_id=actor_id, source_url=url)
 
 
-async def profile(name: str, limiter: RateLimiter | None = None) -> SourceResult | None:
+async def profile(
+    name: str,
+    limiter: RateLimiter | None = None,
+    hints: "tuple[str, ...] | list[str]" = (),
+) -> SourceResult | None:
     limiter = limiter or RateLimiter(1.0)
     session = _shared_session()
     await limiter.wait()
     search_html = await session.aget(SEARCH.format(query=quote(name)))
-    href = _pick(search_html, name)
+    href = _pick(search_html, name, hints)
     if not href:
         return None
     await limiter.wait()

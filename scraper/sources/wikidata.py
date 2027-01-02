@@ -106,7 +106,11 @@ def parse_entity(entity: dict[str, Any], name: str) -> SourceResult | None:
     )
 
 
-async def profile(name: str, limiter: RateLimiter | None = None) -> SourceResult | None:
+async def profile(
+    name: str,
+    limiter: RateLimiter | None = None,
+    hints: "tuple[str, ...] | list[str]" = (),
+) -> SourceResult | None:
     limiter = limiter or RateLimiter(2.0)
     errors: list[str] = []
     answered = False

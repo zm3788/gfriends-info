@@ -42,6 +42,12 @@ def main(argv: list[str] | None = None) -> int:
         default=aggregate.POOL_DATA,
         help="工作池来源: data=从已发布数据派生(默认,扩面池+复核池), seed=老的 priority.txt 名单",
     )
+    parser.add_argument(
+        "--alias-queries",
+        type=int,
+        default=aggregate.MAX_ALIAS_QUERIES,
+        help="主名查不到时最多再用几个别名当检索词(0=只查主名)",
+    )
     parser.add_argument("--dry-run", action="store_true", help="只打印将要做什么,不写盘")
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
@@ -97,6 +103,7 @@ def main(argv: list[str] | None = None) -> int:
                 "pool_source": args.pool,
                 "pool_expand": len(expand),
                 "pool_refresh": len(refresh),
+                "alias_queries": args.alias_queries,
                 "seed_names": len(aggregate.load_names()),
                 "would_process": len(names),
                 "data_dir": str(actors_store.DATA_DIR),
@@ -113,10 +120,12 @@ def main(argv: list[str] | None = None) -> int:
         if args.kana_only:
             # minnano 这类日文站按假名检索,中文译名查不到;先按假名筛,再截数量,
             # 否则 --limit 40 会被前 40 个中文名占满,一晚上白跑。
+            # 主名是中文、别名是假名的也算: 那正是别名检索要解决的情形。
+            records = aggregate.existing_records()
             names = [
                 name
                 for name in aggregate.due_names(state, pool_source=args.pool)
-                if aggregate.has_kana(name)
+                if aggregate.has_kana_any(name, records.get(name) or records.get(aggregate.key_of(name)))
             ]
             names = names[: args.limit] if args.limit else names
         else:
@@ -128,11 +137,14 @@ def main(argv: list[str] | None = None) -> int:
             "pool_expand": len(expand),
             "pool_refresh": len(refresh),
             "due_names": len(names),
+            "alias_queries": args.alias_queries,
         }
         if not names:
             print("没有到期的名字,跳过 L2")
         else:
-            result = asyncio.run(aggregate.sync_l2(names, sites, verbose=verbose))
+            result = asyncio.run(
+                aggregate.sync_l2(names, sites, verbose=verbose, alias_limit=args.alias_queries)
+            )
             _print(result)
             payload["l2"] = {key: value for key, value in result.items() if key != "errors"}
             payload["errors"] = result.get("errors", [])[:10]

@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from urllib.parse import quote
 
-from scraper.sources.base import RateLimiter, SourceError, SourceResult, get_text, make_client
+from scraper.sources.base import RateLimiter, SourceError, SourceResult, get_text, make_client, name_matches
 from scraper.sources.generic import extract_profile
 
 BASE = "https://www.javdatabase.com"
@@ -19,12 +19,18 @@ LINK = re.compile(r'<a[^>]+href="(https://www\.javdatabase\.com/idols/[^"]+/?)"[
 TAGS = re.compile(r"<[^>]+>")
 
 
-def _pick(html: str, name: str) -> str | None:
+def _pick(html: str, name: str, hints: "tuple[str, ...] | list[str]" = ()) -> str | None:
+    """本站 slug 是罗马字,中文/日文名对不上;别名(hints)常是拉丁写法,能救回来一批。"""
+    fallback: str | None = None
     for href, text in LINK.findall(html):
         label = TAGS.sub(" ", text).strip()
-        if name and (name in label or label in name):
-            return href
-    return None
+        matched = name_matches(label, name, hints)
+        if not matched:
+            continue
+        if matched == name:
+            return href  # 主名对上的先给,别让别名那条(通常是更旧的条目)抢走
+        fallback = fallback or href
+    return fallback
 
 
 def parse_idol(html: str, url: str) -> SourceResult | None:
@@ -37,12 +43,16 @@ def parse_idol(html: str, url: str) -> SourceResult | None:
     return result
 
 
-async def profile(name: str, limiter: RateLimiter | None = None) -> SourceResult | None:
+async def profile(
+    name: str,
+    limiter: RateLimiter | None = None,
+    hints: "tuple[str, ...] | list[str]" = (),
+) -> SourceResult | None:
     limiter = limiter or RateLimiter(0.5)
     async with make_client(timeout=25.0) as client:
         await limiter.wait()
         search_html = await get_text(client, SEARCH.format(q=quote(name)))
-        href = _pick(search_html, name)
+        href = _pick(search_html, name, hints)
         if not href:
             return None
         await limiter.wait()

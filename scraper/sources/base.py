@@ -37,6 +37,24 @@ class SourceError(RuntimeError):
     """单个站点失败: 网络、反爬、解析不到,都归到这里,由上层熔断。"""
 
 
+def name_matches(label: str, name: str, hints: "tuple[str, ...] | list[str]" = ()) -> str | None:
+    """搜索结果里的一行名字是否就是目标本人;命中就返回对上的那个写法。
+
+    只认"互相包含": ``name in label or label in name``。主名对不上时再拿别名试 ——
+    同一个人换写法(汉字 / 假名 / 罗马字)在源站的列表里很常见,不认别名就等于放弃这些页。
+
+    用法约定: 所有适配器的 ``profile`` 都接受可选 ``hints``(别名列表)。能按列表文字
+    挑结果的站(minnano、javdatabase、javdb)用它提高命中;**不额外发请求**,只是匹配时多看几个写法。
+    """
+    label = (label or "").strip()
+    if not label:
+        return None
+    for candidate in (name, *hints):
+        if candidate and (candidate in label or label in candidate):
+            return candidate
+    return None
+
+
 @dataclass
 class SourceResult:
     """一个站点对某个演员的抓取结果;字段与 ``scraper.models.make_record`` 对齐。"""
