@@ -7,6 +7,7 @@ import hashlib
 import json
 import re
 import time
+import unicodedata
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -33,8 +34,12 @@ BACKOFF_HOURS = (1, 6, 24, 168)
 #: 连续失败到这个次数才真正熔断。只失败一次就封站会挡住偶发超时,
 #: 而 WAF 全站 403 这种真实故障几次就够判定了。
 SITE_FAIL_THRESHOLD = 3
-#: 站点明确回答"没找到这个人"时的重试间隔(天)
-MISS_DAYS = 7
+#: 站点明确回答"没找到这个人"时的重试间隔(天),按**查空次数**递增:
+#: 1 次 30 天、2 次 90 天、3 次 180 天、4 次及以后 365 天(= 冷冻,不再吃配额)。
+#: 早期固定 7 天,导致一批确定查不到的名字每 7 天重扫一遍,纯烧预算。
+MISS_LADDER = (30, 90, 180, 365)
+#: 兼容旧调用点: 默认的那一档
+MISS_DAYS = MISS_LADDER[0]
 #: 档案字段(与 ``actors_store._stats_of`` 同口径): 任一非空即算"有档案"
 PROFILE_FIELDS = actors_store.PROFILE_FIELDS
 #: "还缺东西"的判据: 这几项只要缺一项,就值得拿别名再查一遍;全齐的人才停手。
@@ -135,12 +140,21 @@ class State:
             hours = BACKOFF_HOURS[min(entry["fail_streak"] - 1, len(BACKOFF_HOURS) - 1)]
             entry["next_due"] = _stamp(_now() + timedelta(hours=hours))
 
-    def record_miss(self, key: str, days: int = MISS_DAYS) -> None:
-        """站点确实回答了,但没这人的资料: 不算失败,只是晚点再问。"""
+    def record_miss(self, key: str, days: int | None = None) -> None:
+        """站点确实回答了,但没这人的资料: 不算失败,只是晚点再问。
+
+        查空要**留记忆**: 早期只把 ``next_due`` 推到 +7 天、``fail_streak`` 清零,结果同一批
+        查不到的名字每 7 天被无条件重扫一遍,永远零收益(扩面池里有 4 千多个这种)。
+        现在按查空次数拉长冷却,次数到顶就冷冻一年(见 ``MISS_LADDER``)。
+        """
         entry = self.actors.setdefault(key, {})
         entry["last_attempt"] = _stamp()
         entry["fail_streak"] = 0
-        entry["next_due"] = _stamp(_now() + timedelta(days=days))
+        misses = int(entry.get("miss_count", 0)) + 1
+        entry["miss_count"] = misses
+        wait = days if days is not None else MISS_LADDER[min(misses, len(MISS_LADDER)) - 1]
+        entry["miss_days"] = wait
+        entry["next_due"] = _stamp(_now() + timedelta(days=wait))
 
     def prune(self, valid_keys: set[str]) -> int:
         """删掉数据与种子名单里都不存在的键,返回删了几条。
@@ -252,9 +266,72 @@ def has_profile(item: dict[str, Any]) -> bool:
 #: 这种串不是单个演员,拿去搜站一定查无此人,所以排在扩面池最后再跑。
 COMPOSITE_PATTERN = re.compile(r"[()（）/|、]")
 
+#: 名字里**允许出现**的字符: 任何语言的字母与组合符号(含假名/汉字/泰文声调符)、空格、中点、连字符。
+#: 之外还有残留(数字、标点、♡☆ 这类装饰符)就当文件名噪声 —— 用白名单而不是罗列"坏字符",
+#: 是因为坏字符永远列不全(gfriends 的写法五花八门)。
+_NAME_EXTRA = set(" \u3000・･-")
+#: 极少数没有数字却明显不是人名的串
+_NOISE_WORDS = ("BOX",)
+_HAN = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff]")
+_LATIN = re.compile(r"[A-Za-z]")
+
+#: 名字的"可检索写法"分桶。不同桶能用的站点完全不同,所以池子要能按桶排:
+#: - ``kana``  含假名 —— 日文站(minnano)最认这种写法,命中率最高;
+#: - ``kanji`` 纯汉字 —— minnano 按汉字名也能查(2027-01-02 实测 12 抽 6 中);
+#: - ``roman`` 纯拉丁 —— 只有 javdatabase 这类罗马字 slug 的站能查;
+#: - ``mix``   汉字+拉丁混排 —— 哪一站都不好使,留着只为复核池不丢人;
+#: - ``other`` 其它(泰文等)。
+#: ``noise`` 不是桶而是"出池"标记,见 :func:`is_noise`。
+SCRIPT_BUCKETS = ("kana", "kanji", "roman", "mix", "other")
+NOISE_BUCKET = "noise"
+
 
 def _is_composite(name: str) -> bool:
     return bool(COMPOSITE_PATTERN.search(name))
+
+
+def _is_name_char(char: str) -> bool:
+    """字母或组合符号(泰文声调符这类)才算名字字符;数字、标点、装饰符都不算。"""
+    if char in _NAME_EXTRA:
+        return True
+    return unicodedata.category(char)[0] in ("L", "M")
+
+
+def is_noise(name: str) -> bool:
+    """名字是不是"查也无用"的噪声或多人合串 —— 这种不该进工作池。
+
+    判据: 出现任何非名字字符(数字/标点/♡☆ 等)就是噪声。
+    注意**不要**按"ちゃん/さん"这类尊称剔(`あみちゃん`、`てんしちゃん` 是真条目,上一轮
+    minnano 就是靠这些名字命中入库的),也**不要**剔中点:`アテナ・ファリス` 这类外国人名
+    音译就是带 `・` 的写法,站点同样能查到。
+    """
+    if _is_composite(name):
+        return True
+    if any(not _is_name_char(char) for char in name):
+        return True
+    upper = name.upper()
+    return any(word in upper for word in _NOISE_WORDS)
+
+
+def name_script(name: str) -> str:
+    """按可检索写法分桶,见 ``SCRIPT_BUCKETS``;``noise`` 表示该出池。
+
+    注意 ``kanji`` 桶**不是**"中文译名": 数据里的纯汉字名绝大多数是 gfriends 头像名
+    (日文写法,如 `一之瀬瞳`),这些在日文站能查到;真正的中文译名只占极少数。
+    """
+    if is_noise(name):
+        return NOISE_BUCKET
+    if has_kana(name):
+        return "kana"
+    han = bool(_HAN.search(name))
+    latin = bool(_LATIN.search(name))
+    if han and latin:
+        return "mix"
+    if han:
+        return "kanji"
+    if latin:
+        return "roman"
+    return "other"
 
 
 #: 主名查不到时,再拿几个别名当检索词。别名的来源是 gfriends 同一个 key 的其它文件名
@@ -314,12 +391,6 @@ def hints_of(name: str, item: dict[str, Any] | None = None) -> list[str]:
     return alias_queries(name, item, limit=4)
 
 
-def has_kana_any(name: str, item: dict[str, Any] | None = None) -> bool:
-    """主名或任一别名里有假名 —— 日文站(minnano)对这几种写法才有命中。"""
-    aliases = (item or {}).get("aliases") or []
-    return has_kana(name) or any(has_kana(alias) for alias in aliases if isinstance(alias, str))
-
-
 def derived_pools() -> tuple[list[str], list[str]]:
     """从已发布数据派生 ``(扩面池, 复核池)``。
 
@@ -339,7 +410,26 @@ def derived_pools() -> tuple[list[str], list[str]]:
     return expand, refresh
 
 
-def work_pool(pool_source: str = POOL_DATA) -> list[str]:
+def pool_buckets(names: list[str]) -> dict[str, int]:
+    """把池子按可检索写法数一遍: 给 payload / dry-run 看"这池子现在长什么样"。"""
+    counts: dict[str, int] = {**{bucket: 0 for bucket in SCRIPT_BUCKETS}, NOISE_BUCKET: 0}
+    for name in names:
+        counts[name_script(name)] = counts.get(name_script(name), 0) + 1
+    return counts
+
+
+def filter_pool(names: list[str], scripts: "tuple[str, ...] | list[str]" = ()) -> list[str]:
+    """按语种桶从池子里挑人: ``scripts`` 为空表示"除噪声外全要"。
+
+    过滤要发生在**取名额之前** —— 否则 ``--limit`` 会被查不到的桶先占满。
+    """
+    if scripts:
+        wanted = {bucket.strip() for bucket in scripts if bucket.strip()}
+        return [name for name in names if name_script(name) in wanted]
+    return [name for name in names if not is_noise(name)]
+
+
+def work_pool(pool_source: str = POOL_DATA, scripts: "tuple[str, ...] | list[str]" = ()) -> list[str]:
     """本轮候选名字。
 
     ``priority.txt`` 的定位是「把基础库快速铺开」的一次性种子。种子抓完之后它就没有
@@ -350,13 +440,14 @@ def work_pool(pool_source: str = POOL_DATA) -> list[str]:
        而数据里有 3 万多条记录)。
 
     只有在数据完全为空(冷启动)或显式指定 ``seed`` 时,才退回种子名单。
+    噪声与多人合串永远不进池(见 :func:`filter_pool`)。
     """
     if pool_source == POOL_SEED:
-        return load_names()
+        return filter_pool(load_names(), scripts)
     expand, refresh = derived_pools()
     if not expand and not refresh:
         return load_names()
-    return expand + refresh
+    return filter_pool(expand + refresh, scripts)
 
 
 def due_names(
@@ -364,6 +455,7 @@ def due_names(
     limit: int | None = None,
     names: list[str] | None = None,
     pool_source: str = POOL_DATA,
+    scripts: "tuple[str, ...] | list[str]" = (),
 ) -> list[str]:
     """挑出本轮要处理的名字。
 
@@ -375,7 +467,7 @@ def due_names(
     配额吃在队首几个人身上,后面从没试过的永远排不上。没试过的(空串)排最前,
     其次是搁置最久的,刚失败完的退到队尾。排序稳定,同时间的人保持池内次序。
     """
-    pool = work_pool(pool_source) if names is None else names
+    pool = work_pool(pool_source, scripts) if names is None else names
     picked = [name for name in pool if state.due(name)]
     picked.sort(key=state.last_attempt)
     return picked[:limit] if limit else picked

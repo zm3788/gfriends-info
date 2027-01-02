@@ -32,9 +32,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sites", default=",".join(DEFAULT_SITES), help=f"逗号分隔,可选 {','.join(ALL_SITES)}")
     parser.add_argument("--skip-l1", action="store_true", help="sync 时跳过索引刷新")
     parser.add_argument(
-        "--kana-only",
-        action="store_true",
-        help="只处理名字里有日文假名的记录(给 minnano 这类日文站用,中文译名查不到)",
+        "--script",
+        default="",
+        help=(
+            "按可检索写法只跑某些桶,逗号分隔: "
+            f"{','.join(aggregate.SCRIPT_BUCKETS)}; 空=除噪声/多人合串外全要。"
+            "kanji/kana 给 minnano 用, roman 给 javdatabase 用"
+        ),
     )
     parser.add_argument(
         "--pool",
@@ -61,6 +65,10 @@ def main(argv: list[str] | None = None) -> int:
     unknown = [site for site in sites if site not in ALL_SITES]
     if unknown and args.command != "probe":
         parser.error(f"未知站点: {unknown}")
+    scripts = tuple(bucket.strip() for bucket in (args.script or "").split(",") if bucket.strip())
+    bad = [bucket for bucket in scripts if bucket not in aggregate.SCRIPT_BUCKETS]
+    if bad:
+        parser.error(f"未知语种桶: {bad}, 可选 {list(aggregate.SCRIPT_BUCKETS)}")
     verbose = not args.quiet
 
     if args.command == "check":
@@ -99,7 +107,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.dry_run:
         expand, refresh = aggregate.derived_pools()
-        pool = aggregate.work_pool(args.pool)
+        pool = aggregate.work_pool(args.pool, scripts)
         names = pool[: args.limit] if args.limit else pool
         _print(
             {
@@ -109,6 +117,9 @@ def main(argv: list[str] | None = None) -> int:
                 "pool_source": args.pool,
                 "pool_expand": len(expand),
                 "pool_refresh": len(refresh),
+                "pool_scripts": list(scripts) or "all",
+                "pool_sizes": aggregate.pool_buckets(expand + refresh),
+                "pool_usable": len(pool),
                 "alias_queries": args.alias_queries,
                 "seed_names": len(aggregate.load_names()),
                 "would_process": len(names),
@@ -123,25 +134,18 @@ def main(argv: list[str] | None = None) -> int:
     if args.command in ("l2", "sync"):
         state = aggregate.State()
         expand, refresh = aggregate.derived_pools()
-        if args.kana_only:
-            # minnano 这类日文站按假名检索,中文译名查不到;先按假名筛,再截数量,
-            # 否则 --limit 40 会被前 40 个中文名占满,一晚上白跑。
-            # 主名是中文、别名是假名的也算: 那正是别名检索要解决的情形。
-            records = aggregate.existing_records()
-            names = [
-                name
-                for name in aggregate.due_names(state, pool_source=args.pool)
-                if aggregate.has_kana_any(name, records.get(name) or records.get(aggregate.key_of(name)))
-            ]
-            names = names[: args.limit] if args.limit else names
-        else:
-            names = aggregate.due_names(state, args.limit or None, pool_source=args.pool)
+        # 语种桶在取名额之前筛: 早期用 --kana-only 事后筛,先取的 --limit 名额被汉字名占满,
+        # 一晚上白跑;反过来只筛假名又会把 1.4 万个汉字名永远挡在门外(2027-01-02 实测
+        # minnano 按汉字名查,12 抽 6 中)。
+        names = aggregate.due_names(state, args.limit or None, pool_source=args.pool, scripts=scripts)
         payload: dict = {
             "command": args.command,
             "sites": sites,
             "pool_source": args.pool,
             "pool_expand": len(expand),
             "pool_refresh": len(refresh),
+            "pool_scripts": list(scripts) or "all",
+            "pool_sizes": aggregate.pool_buckets(expand + refresh),
             "due_names": len(names),
             "alias_queries": args.alias_queries,
         }

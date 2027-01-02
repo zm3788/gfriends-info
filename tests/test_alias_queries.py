@@ -44,11 +44,6 @@ def test_query_chain_starts_with_name():
     assert aggregate.query_chain("某乙", _item("某乙")) == ["某乙"]
 
 
-def test_has_kana_any_sees_aliases():
-    assert aggregate.has_kana_any("中文名", _item("中文名", aliases=["かな名"])) is True
-    assert aggregate.has_kana_any("中文名", _item("中文名", aliases=["另一个中文"])) is False
-
-
 def _fake_source(answer):
     """answer(name) -> SourceResult | None;把调用过的检索词记下来。"""
 

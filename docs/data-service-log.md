@@ -325,3 +325,40 @@ CI 里 `minnano` 一直是 403，而本机 `--sites minnano --kana-only` 跑成�
 
 **没动的**：`Filetree.json` 的**取用**顺序仍是 jsDelivr 优先、raw 兜底（国内拉 6.5 MB 索引 jsDelivr 更稳），
 与"记录里写什么地址"是两件事。`tools/verify_published.py` 的 `--cdn` 参考项也不变。
+
+## 2027-01-02 工作池分语种桶 + 噪声出池 + 查空冷却阶梯
+
+**问题一：查空没有记忆。** `State.record_miss()` 只把 `next_due` 推到 +7 天、`fail_streak` 清零，
+于是扩面池里 4 千多个"上一轮已经确认查不到"的假名名，每 7 天被无条件重扫一遍，永远零收益。
+
+**问题二：噪声名照常排队。** gfriends 的 `Filetree` 文件名里有 `あき21歳`、`屑男BOX3`、`♡みるく♡`、
+`Misaki19` 这类写法，加上 AllMovies 的多人合串 `A(B、C)`，共 555 条。它们在任何站点都查不到，
+却和正常名字一样吃 `--limit` 的配额。
+
+**问题三：`--kana-only` 筛错了方向。** 这个开关当初是为了"只喂日文站能命中的写法"，实际只保留了
+含假名的名字，把**14,396 个汉字名挡在门外**；而 minnano 按汉字名是能查到的 ——
+2027-01-02 随机抽 12 个纯汉字名（`折原純子`、`百枝萌`、`長瀬茜`…）直接按汉字查，**命中 6 个（50%）**，
+命中即带回完整六项（生日/身高/三围/罩杯），例：`折原純子` 1962-04-19 / 152 / 82-56-81 / B 罩杯。
+
+**改动**：
+
+- `aggregate.name_script()` + `SCRIPT_BUCKETS`：按可检索写法分 `kana` / `kanji` / `roman` / `mix` / `other`，
+  噪声单独标成 `noise`（出池标记，不是桶）。
+- `aggregate.is_noise()`：用**字符白名单**判噪声 —— 除字母（任何语言）、组合符号、空格、中点、连字符
+  之外出现任何字符就算。用白名单而不是罗列坏字符，因为 gfriends 的写法永远列不全。
+  两处**不该**剔的坑：`あみちゃん`/`てんしちゃん` 这类带尊称的是真条目（上一轮 minnano 靠它们命中），
+  `アテナ・ファリス` 这类带中点的外国人名音译也能查到。
+- `aggregate.filter_pool()` + `work_pool(scripts=...)`：过滤发生在**取 `--limit` 名额之前**，
+  否则名额会被用不上的桶占满（这正是早期 `--kana-only` 事后筛踩的坑）。
+- `--kana-only` **删掉**（不留兼容），换成 `--script kana,kanji,roman,mix,other`；
+  workflow 的 `workflow_dispatch` 输入 `kana_only` 同步换成 `script`。
+- `State.record_miss()` + `MISS_LADDER = (30, 90, 180, 365)`：按查空次数拉长冷却，第 4 次起冷冻一年，
+  次数与档位记在 `state/actors.json` 的 `miss_count` / `miss_days`。成功抓取只清 `fail_streak`，
+  **保留** `miss_count`，下次再查空接着往上跳档。
+- payload / dry-run 现在带 `pool_scripts`、`pool_sizes`（各桶条数）、`pool_usable`，看得到池子长什么样。
+- 测试：`tests/test_work_pool_buckets.py`（分桶、噪声边界、按桶过滤、冷却阶梯与成功不清计数）；
+  顺手删掉只被旧 `--kana-only` 用的 `has_kana_any`。
+
+**当前池子（2027-01-02，扩面 22,227 + 复核 10,475）**：`kana` 14,740 / `kanji` 14,396 / `roman` 3,004 /
+`mix` 6 / `other` 1 / `noise` 555，可用 32,147。`kanji` 与 `roman` 的**中文译名**极少 ——
+纯汉字名绝大多数是 gfriends 头像名（日文写法），这也是"汉字名能查"的原因。
