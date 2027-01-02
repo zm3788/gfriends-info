@@ -1,10 +1,15 @@
 {
   "version": 1,
   "sites": {
-    "javdatabase": {
+    "wikidata": {
       "fail_streak": 0,
       "skip_until": null,
-      "last_ok": "2027-01-02T09:22:59Z"
+      "last_ok": "2027-01-02T09:28:51Z"
+    },
+    "wikipedia": {
+      "fail_streak": 0,
+      "skip_until": null,
+      "last_ok": "2027-01-02T09:28:50Z"
     }
   }
 }
