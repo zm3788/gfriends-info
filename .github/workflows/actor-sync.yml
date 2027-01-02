@@ -1,12 +1,12 @@
 name: Actor sync
 
-# 默认不自动运行: 只有手动 workflow_dispatch 才会跑。
-# 2027-01-01 起改成本地补档案(每 100 个名字一批、批完 push),定时与 push 触发都已停用,
-# 避免远端机器人和本地同时写 data/ 抢提交、也避免每 6 小时白跑一轮命中率低的站点。
-# 需要恢复自动跑时,把下面这段注释掉的 schedule / push 放回 on: 里即可。
+# 2027-01-02 恢复定时: 每 6 小时一轮,自动抓 wikipedia/wikidata,并顺带跑心跳保住 schedule。
+# cron 用「整点后第 10 分钟」错开高峰,不用随机 sleep。手动 workflow_dispatch 始终可用。
+# push 触发仍停用: 远端机器人与本地补档案会同时写 data/ 抢提交。
+# 想临时停掉定时,把下面 schedule 两行注释掉即可。
 on:
-  # schedule:
-  #   - cron: "0 */6 * * *"
+  schedule:
+    - cron: "10 */6 * * *"
   # push:
   #   branches: [main]
   #   paths:

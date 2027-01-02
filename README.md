@@ -2,7 +2,7 @@
 
 独立的演员资料数据服务：自动抓取、聚合、发布演员资料 JSON，二期补演员写真元数据，三期再加只读查询接口。
 
-- 状态：一期已上线并完成首轮覆盖率冲刺。**当前数据规模与逐字段填充率统一看 §5.2**（本文只留这一处口径，不重复列举）。`wikipedia`、`wikidata` 的 Actions 定时任务目前**已停用**，只剩手动 dispatch（见 §7）
+- 状态：一期已上线并完成首轮覆盖率冲刺。**当前数据规模与逐字段填充率统一看 §5.2**（本文只留这一处口径，不重复列举）。`wikipedia`、`wikidata` 的 Actions 定时任务已恢复，**每 6 小时自动跑一轮**并自动补心跳（见 §7）
 - 待办：见 [TODO.md](TODO.md)（一期静态数据 / 二期演员写真元数据 / 三期只读 API）
 - 建立日期：2027-01-01
 - 仓库：`zm3788/gfriends-info`（公开，`main` 分支）
@@ -276,8 +276,8 @@ gfriends-info/
 
 | 层 | 内容 | 规模 | 更新方式 |
 |---|---|---|---|
-| L1 索引层 | 名字、别名、头像 URL、gfriends ID | 约 10.8 万头像条目归一后入库（条数与头像填充率见 §5.2） | 手动 dispatch 时随 sync 刷新 Filetree |
-| L2 档案层 | 生日、身高、三围、出生地、简介 | `with_profile`（至少填了一个档案字段）的条数与逐字段填充率见 §5.2 | 本地跑 minnano（主力）+ dispatch 时抓 wikipedia/wikidata |
+| L1 索引层 | 名字、别名、头像 URL、gfriends ID | 约 10.8 万头像条目归一后入库（条数与头像填充率见 §5.2） | 定时（每 6 小时）/ 手动 dispatch 时随 sync 刷新 Filetree |
+| L2 档案层 | 生日、身高、三围、出生地、简介 | `with_profile`（至少填了一个档案字段）的条数与逐字段填充率见 §5.2 | 本地跑 minnano（主力）+ 定时/手动 dispatch 时抓 wikipedia/wikidata |
 
 L1 是基础服务，成本低、覆盖广。
 L2 是增值服务，按优先级逐步补，不追求一次抓完全部候选演员。
@@ -413,10 +413,12 @@ python -m tools.sync_readme_stats --check  # 只检查
 
 锚点写死在脚本里；某段文档被大改导致锚点找不到时，脚本会打印「警告: 某文件里没找到锚点 [...]」并以退出码 2 结束（不阻断那一批数据提交），看到这个告警就说明文档结构与脚本需要一起改。
 
-触发（2027-01-01 起已改）：
+触发（2027-01-02 起）：
 
-- **默认不自动运行**：`schedule` 与 `push` 触发都已在 workflow 里注释掉，只剩 `workflow_dispatch`。原因是远端机器人与本地补档案会同时写 `data/` 抢提交，而且每 6 小时白跑一轮命中率低的站点。
-- 需要恢复自动跑时，把注释掉的 `schedule: '0 */6 * * *'`（`--limit 400`）与 `push`（`scraper/**`、`tools/**`、`tests/**`、`pyproject.toml`、workflow 自身改动时跑 30 个名字）放回 `on:` 里即可。
+- **定时开启**：`schedule: '10 */6 * * *'`（UTC 整点后第 10 分钟，即北京时间 02:10 / 08:10 / 14:10 / 20:10），一轮 `--limit 400`、站点 `wikipedia,wikidata`。固定分钟偏移错开整点高峰，不用随机 `sleep`。
+- 定时轮顺带跑心跳（§7.2）：数据长时间没变化时靠它产生一次提交，避免公开仓 60 天无活动被停 `schedule`。
+- **`push` 触发仍停用**：远端机器人与本地补档案会同时写 `data/` 抢提交，本地批量跑时尤其明显。要恢复就把 workflow 里注释掉的 `push` 段（`scraper/**`、`tools/**`、`tests/**`、`pyproject.toml`、workflow 自身改动时跑 30 个名字）放回 `on:`。
+- 想临时停掉定时，把 `schedule` 两行注释掉即可，`workflow_dispatch` 不受影响。
 - `workflow_dispatch` 手动指定 `limit`、`sites`、`skip_l1`、`dry_run`、`kana_only`；默认 `limit=400`、`sites=wikipedia,wikidata`。
 - 探针：把 `env.PROBE_SITES` 临时填成站点名，这一轮只跑 `probe`、不做同步（结果写 `state/last_run.json`）。
 - `concurrency: actor-sync`，不取消正在跑的任务；`timeout-minutes: 45`。
@@ -560,8 +562,8 @@ GET /v1/avatars/{key}
 
 ### 阶段 4：工作流（已跑通）
 
-- `.github/workflows/actor-sync.yml`：单测 → 同步 → 校验 → 心跳 → 有变化才提交；**2027-01-01 起 `schedule` 与 `push` 触发已注释停用**，只留 `workflow_dispatch`（原因见 §7 触发）。
-- 默认 `--limit 400`、站点 `wikipedia,wikidata`（约 10 分钟）；push 触发原设计的 30 个名字小批量已随 push 触发一起停用。
+- `.github/workflows/actor-sync.yml`：单测 → 同步 → 校验 → 心跳 → 有变化才提交；`schedule` 2027-01-01 停过、**2027-01-02 恢复（每 6 小时一轮）**，`push` 触发仍停用，`workflow_dispatch` 一直可用（见 §7 触发）。
+- 默认 `--limit 400`、站点 `wikipedia,wikidata`（约 10 分钟）；push 触发原设计的 30 个名字小批量随 push 触发一起停用。
 - `state/actors.json`（每人抓取状态与 7 天复议）、`state/sites.json`（连续 3 次失败才熔断，退避 1h/6h/24h/7d）、`state/heartbeat.json`（闲置 30 天才写）。
 - `state/last_run.json`：每轮结果与站点健康度。Actions 运行日志需要授权才能下载，所以诊断信息跟着数据一起提交，raw 上可直接看。
 - 提交步骤用 `git push origin HEAD:main` 并在失败时 `git fetch origin main` 后 rebase（早期用裸 `git push` + `git pull --rebase`，在游离 HEAD 下重试三次即失败，曾丢掉一整轮抓取结果）。
@@ -599,7 +601,7 @@ GET /v1/avatars/{key}
 3. 默认档案站点为 `wikipedia, wikidata`；`minnano` 走本地补；其余站点保留代码、不默认启用。
 4. 数据形态 `schema 1` + `fnv1a32-mod` + 48 片，客户端按 `index.json` 读 `shard_count`，不写死 48。
 5. **`priority.txt` 只是建库初期的一次性种子，不是常驻抓取队列**（2027-01-01 拍板）。抓完即退休，工作池改为从已发布数据派生（§6.3）。
-6. **停用 Actions 的定时与 push 触发，改成本地跑**（2027-01-01 拍板）：远端机器人与本地脚本同时写 `data/` 会抢提交，且定时跑命中的站点很差；本地按每批 100 个、批完各 commit + push。
+6. **Actions 定时：停过又恢复**。2027-01-01 曾把定时与 `push` 触发全停、改成本地每批 100 个跑；2027-01-02 恢复定时（每 6 小时一轮、整点后第 10 分钟、自动补心跳），`push` 触发仍停用 —— 本地批量跑与远端同时写 `data/` 会抢提交，这个冲突没解决前不放 `push`。
 7. **每次进度反馈由用户主动问，不挂定时主动汇报**（2027-01-02 拍板）。
 
 ### 待拍板

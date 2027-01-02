@@ -92,9 +92,17 @@ jsDelivr 参考: updated_at=2027-01-01T03:40:10Z(分支缓存会滞后,只可用
 
 自动补档案的节奏：
 
-- Actions 的定时与 push 触发都已停用，`wikipedia,wikidata` 只有手动 dispatch 才会跑；
+- 这一段期间 Actions 的定时与 push 触发是停用的，`wikipedia,wikidata` 只有手动 dispatch 才会跑（2027-01-02 晚些时候已恢复定时）；
 - 覆盖率这轮是靠本地 minnano 打的：136 批 × 100 个假名，每批 `validate` → commit → push，回滚 0 批；
 - minnano 拿到的生日/三围在字段优先级里高于 wikipedia，将来恢复 CI 也不会被覆盖；
 - 假名部分已抓完，扩面池剩下的 key 全是中文译名/罗马字名，minnano 查不到。
 
 工作池从数据派生（README §6.3），所以本地跑的就是「数据里还没档案的人」，不再围着 3,391 个种子名字转。
+
+## 2027-01-02 恢复定时抓取
+
+- `schedule` 重新启用：`cron: "10 */6 * * *"`（UTC 整点后第 10 分钟 → 北京时间 02:10 / 08:10 / 14:10 / 20:10），一轮 `--limit 400`、站点 `wikipedia,wikidata`。
+- `push` 触发**保持停用**：本地批量补档案与远端机器人同时写 `data/` 会抢提交，这个冲突没解决前不放开。
+- 心跳随每轮一起跑（`tools/heartbeat.py`，距上次提交超过 30 天才写 `state/heartbeat.json`），用来防公开仓 60 天无活动被 GitHub 自动停 `schedule`；心跳只能预防，被停了仍需人工去 Actions 页面启用。
+- 错峰用固定分钟偏移而不是随机 `sleep`：同样避开整点高峰，但触发时间可预期、不额外占计费时长（公开仓标准 runner 本来不计分钟）。
+
