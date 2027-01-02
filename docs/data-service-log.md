@@ -392,6 +392,14 @@ rebase 只会把整轮丢掉。
 按每天 200 个算约 **13 天**扫完。命中率 37% 高于 30 个批次的 23%–33%，
 说明小批次样本偏倒霉（队列按上次尝试时间排序，先跑的是最生的名字）。
 
+**2027-01-02 轮次参数从 workflow 表达式搬进 `tools/round_env.py`**：
+`schedule` 事件没法手动触发，`github.event.inputs.sites || (github.event.schedule == '40 3 * * *' && ...)`
+这种表达式写错了只有等第二天那一轮跑出来才知道。现在事件+输入在 Python 里算成
+`LIMIT/SITES/SCRIPT/SKIP_L1/ROUND_LABEL` 写进 `GITHUB_ENV`，`tests/test_round_env.py`
+把五种入口（主轮 cron / 罗马字轮 cron / push / 带参手动 / 空参手动）和"cron 值两边写一份"
+全部钉住（8 例）。新加 cron 忘了登记时会跑到主轮、但 `ROUND_LABEL` 会写
+`未知触发(schedule=...)`，日志里一眼能看出来。
+
 ## 2027-01-02 `image_urls` 主地址改 raw GitHub（原 jsDelivr）
 
 **决定**：头像地址一律写 `raw.githubusercontent.com/gfriends/gfriends/master/Content/...`，

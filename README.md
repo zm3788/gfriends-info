@@ -436,7 +436,7 @@ L2 是增值服务，按优先级逐步补，不追求一次抓完全部候选�
 
 1. checkout 本仓库。
 2. 安装依赖（`httpx`、`pytest`、`curl-cffi`）。
-3. 跑单测（`uv run pytest -q`，127 项）。
+3. 跑单测（`uv run pytest -q`，135 项）。
 4. 同步 gfriends Filetree，更新 L1 索引。
 5. 从工作池派生一批演员（默认 `--pool data`：扩面池无档案的 key 优先），抓 L2 档案（`--script kana,kanji` 可按语种桶收窄，给 minnano 用；`--script roman` 给 javdatabase 用）。
 6. 合并新旧记录，保持字段来源优先级。
@@ -463,7 +463,8 @@ python -m tools.sync_readme_stats --check  # 只检查
   - `'40 3 * * *'`（UTC 03:40，即北京时间 11:40）——**罗马字桶专用轮**：`--limit 200 --sites javdatabase --script roman --skip-l1`。罗马字名（3,004 条）只有 javdatabase 认，混进主轮会被 wikipedia/wikidata 的名额挤掉，所以单独排；两条 cron 同在一个 workflow 里，校验/刷文档/提交/文档门禁的逻辑不复制。实测 200 个用 9.7 分钟（`--budget-min 32`），命中 74 个；待查 2,535 条，约 13 天扫完，之后按查空冷却阶梯（30/90/180/365 天）复访。
 - 定时轮顺带跑心跳（§7.2）：数据长时间没变化时靠它产生一次提交，避免公开仓 60 天无活动被停 `schedule`。
 - **`push` 触发也开着（2027-01-02 放开）**：只在改抓取代码时跑一轮小批量验收 —— `scraper/**`、`tools/**`、`tests/**`、`pyproject.toml`、workflow 自身，`--limit 30`。路径里**没有 `data/`**，所以数据提交与文档提交不会自触发，不会形成循环；本地不再跑批量补档案之后，原先「两边抢 `data/` 提交」的顾虑也就不存在了。
-- 想临时停掉某一条定时，把 `schedule` 里对应的 cron 行注释掉即可，`workflow_dispatch` 不受影响。
+- 想临时停掉某一条定时，把 `schedule` 里对应的 cron 行注释掉即可，`workflow_dispatch` 不受影响。改 cron 值时记得同步 `tools/round_env.py` 里的 `MAIN_CRON` / `ROMAN_CRON` —— 两边对不上会静默按主轮跑（`tests/test_round_env.py` 会把这种不一致钉出来）。
+- **每条轮次跑什么，由 `tools/round_env.py` 决定**（不是 workflow 里的 `env` 表达式）：它把事件（`push` / 两条 cron / 手动）加输入算成 `LIMIT` / `SITES` / `SCRIPT` / `SKIP_L1`，写进 `GITHUB_ENV` 供 `Sync` 步骤用。这么做是因为 `schedule` 事件**没法手动触发**，参数映射写在表达式里就只能等第二天那一轮才知道写没写错；挪进 Python 后五种入口全部有单测（`tests/test_round_env.py`）。手动输入仍然优先于定时默认值。
 - `workflow_dispatch` 手动指定 `limit`、`sites`、`skip_l1`、`dry_run`、`script`、`probe_sites`；默认 `limit=400`、`sites=wikipedia,wikidata`。`script` 就是 §6.3 的语种桶（`kana,kanji,roman,mix,other`），留空=除噪声外全要。
 - 探针：在手动触发里把 `probe_sites` 填成站点名（如 `javdatabase,minnano`），这一轮只跑 `probe`、不做同步，校验/刷文档/心跳/提交/文档门禁全部跳过（`if: env.PROBE_SITES == ''`），结果写 `state/last_run.json` 并打在日志里。`probe_sites` 是 `workflow_dispatch` 输入，映射到 `env.PROBE_SITES`，不用改文件。
 - `concurrency: actor-sync`，不取消正在跑的任务；`timeout-minutes: 45`。

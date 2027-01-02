@@ -87,26 +87,34 @@ jobs:
         if: env.PROBE_SITES != ''
         run: uv run python -m scraper.cli probe --sites "$PROBE_SITES"
 
+      - name: Resolve round args
+        if: env.PROBE_SITES == ''
+        # 这一轮该跑哪些站点、几个名字,交给 tools/round_env.py 算 —— 它被 pytest 覆盖,
+        # 而 schedule 事件没法手动触发,写在 env 表达式里就只能等第二天才知道对不对。
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
+          IN_LIMIT: ${{ github.event.inputs.limit }}
+          IN_SITES: ${{ github.event.inputs.sites }}
+          IN_SCRIPT: ${{ github.event.inputs.script }}
+          IN_SKIP_L1: ${{ github.event.inputs.skip_l1 }}
+          IN_DRY_RUN: ${{ github.event.inputs.dry_run }}
+        run: |
+          out=$(uv run python -m tools.round_env)
+          printf '%s\n' "$out" >> "$GITHUB_ENV"
+          printf '%s\n' "$out" | sed 's/^/  /'
+
       - name: Sync
         if: env.PROBE_SITES == ''
         env:
-          # 罗马字桶专用轮: 只跑 javdatabase + --script roman + --skip-l1, 每天 200 个。
-          # 手动触发时这些都能自己填, 定时轮只能靠 cron 值区分是哪一条。
-          ROMAN_ROUND: ${{ github.event.schedule == '40 3 * * *' }}
-          LIMIT: ${{ github.event.inputs.limit || (github.event_name == 'push' && '30' || (github.event.schedule == '40 3 * * *' && '200' || '400')) }}
           # 比 job 的 timeout-minutes(45) 早收: 到点收尾还能把抓到的写盘提交,
           # 被 timeout 直接杀掉则整轮白跑
           BUDGET_MIN: "32"
-          SITES: ${{ github.event.inputs.sites || (github.event.schedule == '40 3 * * *' && 'javdatabase' || 'wikipedia,wikidata') }}
-          SKIP_L1: ${{ github.event.inputs.skip_l1 || github.event.schedule == '40 3 * * *' }}
-          DRY_RUN: ${{ github.event.inputs.dry_run }}
-          SCRIPT: ${{ github.event.inputs.script || (github.event.schedule == '40 3 * * *' && 'roman' || '') }}
         run: |
           args="sync --limit ${LIMIT:-400} --sites ${SITES:-wikipedia,wikidata} --budget-min ${BUDGET_MIN:-32}"
           if [ "${SKIP_L1:-false}" = "true" ]; then args="$args --skip-l1"; fi
           if [ "${DRY_RUN:-false}" = "true" ]; then args="$args --dry-run"; fi
           if [ -n "${SCRIPT:-}" ]; then args="$args --script $SCRIPT"; fi
-          if [ "${ROMAN_ROUND:-false}" = "true" ]; then echo "罗马字桶专用轮(每天一次)"; fi
           echo "run: python -m scraper.cli $args"
           uv run python -m scraper.cli $args
 
