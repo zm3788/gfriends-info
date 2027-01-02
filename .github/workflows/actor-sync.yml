@@ -18,6 +18,10 @@ on:
       - "pyproject.toml"
   workflow_dispatch:
     inputs:
+      probe_sites:
+        description: "只跑站点探针: 逗号分隔的站点名(如 javdatabase,minnano)。留空=正常抓取"
+        type: string
+        default: ""
       limit:
         description: "本轮最多处理多少个名字(0=不限)"
         type: string
@@ -49,8 +53,9 @@ concurrency:
 env:
   PYTHON_VERSION: "3.13"
   PYTHONUTF8: "1"
-  # 置非空则这一轮只跑站点探针,不做同步。排查"某站能不能用"时临时填站点名,查完清空。
-  PROBE_SITES: ""
+  # 置非空则这一轮只跑站点探针,不做同步。排查"某站能不能用"时在手动触发里填站点名,
+  # 不用改文件、不用提交 —— 上一版只能改这里再推一次,验证一次源要动工作流。
+  PROBE_SITES: ${{ github.event.inputs.probe_sites || '' }}
 
 jobs:
   sync:
@@ -97,9 +102,11 @@ jobs:
           uv run python -m scraper.cli $args
 
       - name: Validate
+        if: env.PROBE_SITES == ''
         run: uv run python -m tools.validate
 
       - name: Sync docs stats
+        if: env.PROBE_SITES == ''
         # 数据一变,README/TODO/数据格式说明里的条数、字节数就过期,提交前统一刷新。
         # 锚点缺失时脚本退出码为 2:这里只警告、不让整轮失败 —— 否则数据已经写进分片,
         # 却因为一行文档锚点对不上导致后面的 commit 步骤不执行,等于丢掉这一轮抓取结果。
@@ -114,6 +121,7 @@ jobs:
           exit 0
 
       - name: Round summary
+        if: env.PROBE_SITES == ''
         # 预算用尽 / 适配器崩 / 全站故障不该只躺在 payload JSON 里: 摘要进 step summary,
         # 异常打成注解,页面上一眼能看见,不用下载日志排查。
         run: |
@@ -121,9 +129,11 @@ jobs:
           uv run python -m tools.round_summary >> "$GITHUB_STEP_SUMMARY"
 
       - name: Heartbeat
+        if: env.PROBE_SITES == ''
         run: uv run python tools/heartbeat.py
 
       - name: Commit if changed
+        if: env.PROBE_SITES == ''
         run: |
           git config user.name "gfriends-info bot"
           git config user.email "bot@users.noreply.github.com"
@@ -145,6 +155,7 @@ jobs:
           exit 1
 
       - name: Docs stats gate
+        if: env.PROBE_SITES == ''
         # 硬门禁放在提交之后: 数据已经推上去了,这一步失败不影响本轮抓取结果,但整轮标红,
         # 锚点漂移或数字过期必须有人来处理 —— 靠上面的 ::warning:: 混过去就等于没检查。
         # 退出码: 0 一致 / 1 数字过期 / 2 锚点缺失.

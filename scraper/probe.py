@@ -26,6 +26,9 @@ from scraper.sources.base import SourceError, get_text, make_client
 from scraper.sources.generic import extract_profile
 
 SAMPLE = "三上悠亜"
+#: 罗马字样本: 用来验"按英文/罗马字查"的站能不能命中 —— javdatabase 这类站的 slug 是罗马字,
+#: 中文名永远对不上,只看主名样本会得出"这站没用"的错误结论。
+SAMPLE_ROMAN = "Yua Mikami"
 TITLE = re.compile(r"<title[^>]*>(.*?)</title>", re.I | re.S)
 HREF = re.compile(r'href="([^"#?]{2,120})"')
 
@@ -41,6 +44,8 @@ class Candidate:
     wp_json: bool = False
     #: 只认 POST 表单搜索的站(如 javbus)
     post_path: str | None = None
+    #: slug 是罗马字的站: 除中文名样本,再用罗马字样本查一遍,才知道"按英文名能不能命中"
+    roman: bool = False
 
 
 CANDIDATES: tuple[Candidate, ...] = (
@@ -55,9 +60,18 @@ CANDIDATES: tuple[Candidate, ...] = (
         "https://www.javdatabase.com/?s={q}",
         r'href="(https://www\.javdatabase\.com/idols/[^"]+/?)"',
         wp_json=True,
+        roman=True,
     ),
     Candidate("avdbs", "https://www.avdbs.com/"),
     Candidate("avbase", "https://avbase.net/", "https://avbase.net/search?q={q}", r'href="(/actress/[^"]+/?)"'),
+    Candidate(
+        # minnano 只在本地能用(要 Chrome TLS 指纹),CI 里是 403;这里用普通 HTTP 探针跑,
+        # 就是为了把"CI 侧到底是 403 还是超时"记成事实,而不是靠印象
+        "minnano",
+        "https://www.minnano-av.com/",
+        "https://www.minnano-av.com/search_result.php?search_scope=actress&search_word={q}",
+        r'href="(actress\d+\.html)"',
+    ),
     Candidate(
         "javbus",
         "https://www.javbus.com/",
@@ -124,8 +138,10 @@ async def probe_home(candidate: Candidate, client) -> dict[str, Any]:
     return report
 
 
-async def probe_search(candidate: Candidate, client) -> dict[str, Any]:
-    report: dict[str, Any] = {"site": candidate.name, "stage": "search", "url": (candidate.search or "").format(q=quote(SAMPLE))}
+async def probe_search(
+    candidate: Candidate, client, sample: str = SAMPLE, stage: str = "search"
+) -> dict[str, Any]:
+    report: dict[str, Any] = {"site": candidate.name, "stage": stage, "url": (candidate.search or "").format(q=quote(sample))}
     started = time.monotonic()
     try:
         body = await get_text(client, report["url"], headers=_headers(candidate))
@@ -134,7 +150,7 @@ async def probe_search(candidate: Candidate, client) -> dict[str, Any]:
         return report
     report["ok"] = True
     report["bytes"] = len(body)
-    report["name_present"] = SAMPLE in body or quote(SAMPLE) in body
+    report["name_present"] = sample in body or quote(sample) in body
     report["paths"] = _paths(body, candidate.home)
     if candidate.name == "wikidata" and len(body) < 1200:
         try:
@@ -236,10 +252,11 @@ async def probe(sites: list[str] | None = None) -> dict[str, Any]:
                 results.append(await probe_wp_json(candidate, client))
             if candidate.search:
                 results.append(await probe_search(candidate, client))
+                if candidate.roman:
+                    results.append(await probe_search(candidate, client, sample=SAMPLE_ROMAN, stage="search-roman"))
             if candidate.post_path:
                 results.append(await probe_post(candidate, client, candidate.post_path))
-    return {"stage": "probe", "sample": SAMPLE, "candidates": len(chosen), "results": results}
-    return {"stage": "probe", "sample": SAMPLE, "candidates": len(chosen), "results": results}
+    return {"stage": "probe", "sample": SAMPLE, "sample_roman": SAMPLE_ROMAN, "candidates": len(chosen), "results": results}
 
 
 def main(sites: list[str] | None = None) -> dict[str, Any]:

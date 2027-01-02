@@ -367,14 +367,19 @@ L2 是增值服务，按优先级逐步补，不追求一次抓完全部候选�
 | `gfriends` | 通（raw / jsDelivr） | 主力，头像与别名的主源（量见 §5.2） |
 | `wikipedia` | CI 通；**本机 2027-01-02 实测 ja/zh 均超时**（`curl_cffi` chrome 与 `httpx` 双客户端、各 20 秒两次） | CI 里档案主力，30 个名字里 27–29 个有简介与生日，约 1.5 秒/人；适配器只取简介 + 生日 + 出生地，**不取身高/三围**。本机连不上，所以本地补档案只能靠 minnano |
 | `wikidata` | 通（`wbsearchentities` + `wbgetentities`） | 30/30 命中，生日、身高、多语别名，秒级 |
-| `javdatabase` | 通（搜索页 20 个 `/idols/` 链接） | 能抓，但站点用罗马字 slug，中文名匹配经常失败，实测 30 个名字 0 命中；不进默认站点 |
-| `minnano` | 本地通（浏览器指纹），CI 403 | 普通 `httpx`/`curl` 在本机会被掐断 TLS 握手（`WinError 10054` / `curl: (35)`），同一台机器用浏览器却能打开——拦的是 TLS 指纹而非 IP。改用 `curl_cffi` 的 `impersonate="chrome"`（`scraper/sources/browser.py`）后首页、搜索页、演员页全部 200；2027-01-02 跑完 13,317 个假名、命中率 66.4%（`with_profile` 1,611 → 10,449）。CI 侧仍按数据中心 IP 拦，故只在本地跑：`--sites minnano --kana-only` |
+| `javdatabase` | 通（搜索页 20 个 `/idols/` 链接） | 能抓，但站点用罗马字 slug，中文名匹配经常失败，实测 30 个名字 0 命中；不进默认站点。**2027-01-02 补测**：本机连接失败，探针已加"罗马字样本"（`Yua Mikami`）单独跑一遍 `search-roman`，用来在 CI 里区分"站不通"和"中文名查不到、罗马字能查到" |
+| `minnano` | 本地通（浏览器指纹），CI 403 | 普通 `httpx`/`curl` 在本机会被掐断 TLS 握手（`WinError 10054` / `curl: (35)`），同一台机器用浏览器却能打开——拦的是 TLS 指纹而非 IP。改用 `curl_cffi` 的 `impersonate="chrome"`（`scraper/sources/browser.py`）后首页、搜索页、演员页全部 200；2027-01-02 跑完 13,317 个假名、命中率 66.4%（`with_profile` 1,611 → 10,449）。CI 侧仍按数据中心 IP 拦，故只在本地跑：`--sites minnano --kana-only`。探针里现在也带了 `minnano` 一项（用普通 HTTP 打），目的是把"CI 侧到底是 403 还是超时"落成事实 |
 | `javdb` | 能连，但 0 条 | 返回 200 却是 Cloudflare 验证页或结构变化，检索不到 `/actors/` 链接；保留待复核 |
 | `javbus` | 首页能过年龄 cookie，搜索 0 条 | `/searchstar/<名字>` 一律 404（GET/POST 都试过），适配器留着待复核 |
 | `avbase` | SPA | Next.js 前端渲染，服务端拿不到 `/actress/` 链接 |
 | `av-wiki` | 通但是作品站 | `wp-json` 能搜到条目，内容都是单部作品页，不是演员档案源 |
 | `jav321` / `dmm` | 502 / 年龄验证页 | 不可用 |
-| `avdbs` | 通（韩文站） | 未做适配；若后续要接，需按韩文名检索 |
+| `avdbs` | 通（韩文站） | 未做适配。**2027-01-02 补测**：搜索要先走 `/w2017/api/iux_kwd_srch_log2.php?op=srch&kwd=…` 取 `seq`，再 `/menu/search.php?kwd=…&seq=…`；实测该 API 返回反爬脚本（`localStorage['ncc']` 三次刷新）或"회원가입을 하시거나 로그인을 하셔야 합니다."，**要登录，接不了** |
+
+**换源探针的两条硬规矩**（2027-01-02 踩出来的）：
+
+- `scraper/probe.py` 的结果只在**跑探针的那台机器/那个出口**上成立。本机家宽到 `javdatabase`/`javbus`/`avbase`/`jav321` 全部连接失败，云主机（阿里云北京、出口是白名单 envoy 代理）到这些站一律 503 —— **两者都不能代表 GitHub Actions 的出口**，验源必须在 CI 里跑。
+- 所以 `workflow_dispatch` 加了 `probe_sites` 输入（§7）：填站点名这一轮就只跑探针、不碰数据。以前 `PROBE_SITES` 写死在 workflow 顶层 env，验一个源要改文件再推一次。
 
 除上述站点，线上没有找到其他可用且合规的公开演员档案源；再扩只能走自建缓存或购买数据。
 
@@ -440,8 +445,8 @@ python -m tools.sync_readme_stats --check  # 只检查
 - 定时轮顺带跑心跳（§7.2）：数据长时间没变化时靠它产生一次提交，避免公开仓 60 天无活动被停 `schedule`。
 - **`push` 触发也开着（2027-01-02 放开）**：只在改抓取代码时跑一轮小批量验收 —— `scraper/**`、`tools/**`、`tests/**`、`pyproject.toml`、workflow 自身，`--limit 30`。路径里**没有 `data/`**，所以数据提交与文档提交不会自触发，不会形成循环；本地不再跑批量补档案之后，原先「两边抢 `data/` 提交」的顾虑也就不存在了。
 - 想临时停掉定时，把 `schedule` 两行注释掉即可，`workflow_dispatch` 不受影响。
-- `workflow_dispatch` 手动指定 `limit`、`sites`、`skip_l1`、`dry_run`、`kana_only`；默认 `limit=400`、`sites=wikipedia,wikidata`。
-- 探针：把 `env.PROBE_SITES` 临时填成站点名，这一轮只跑 `probe`、不做同步（结果写 `state/last_run.json`）。
+- `workflow_dispatch` 手动指定 `limit`、`sites`、`skip_l1`、`dry_run`、`kana_only`、`probe_sites`；默认 `limit=400`、`sites=wikipedia,wikidata`。
+- 探针：在手动触发里把 `probe_sites` 填成站点名（如 `javdatabase,minnano`），这一轮只跑 `probe`、不做同步，校验/刷文档/心跳/提交/文档门禁全部跳过（`if: env.PROBE_SITES == ''`），结果写 `state/last_run.json` 并打在日志里。`probe_sites` 是 `workflow_dispatch` 输入，映射到 `env.PROBE_SITES`，不用改文件。
 - `concurrency: actor-sync`，不取消正在跑的任务；`timeout-minutes: 45`。
 
 ### 7.1 状态文件

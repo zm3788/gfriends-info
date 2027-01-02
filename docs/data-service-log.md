@@ -271,3 +271,33 @@ CI 里 `minnano` 一直是 403，而本机 `--sites minnano --kana-only` 跑成�
 
 **为什么不是"按运行环境打标"**：`fail_streak` / `skip_until` 是短期运行时状态，留着不在用的站点
 没有意义 —— 熔断只对"还在跑的站"有意义。要留历史就该另开审计文件，而不是往熔断状态里塞。
+
+## 2027-01-02 换源实测：`minnano` 的三围能力在 CI 拿不到，候选源逐个排除
+
+**背景**：三围/罩杯只有 `minnano` 抽得到，而它在 CI 里始终 403 —— 数据侧的结构性卡点。
+核对后只有两条路：给 minnano 找 CI 通道，或换一个能在 CI 里跑的源。选了换源，先把候选排除到只剩一个。
+
+**实测（本地家宽 + 云主机两条出口）**：
+
+| 候选 | 结果 |
+| --- | --- |
+| `avdbs` | 可达，但是韩文站且**要登录**：搜索要 `iux_kwd_srch_log2.php` 取 `seq` 再 `menu/search.php`，API 直接返回反爬脚本（`localStorage['ncc']` 三次刷新）或"회원가입…로그인을 하셔야 합니다."。排除 |
+| `av-wiki` | 可达，`wp-json` 也能搜到条目，但命中全是单部作品页（`/ssis-834/`），页内既无 `スリーサイズ` 也无 `バスト`，`extract_profile` 返回 None。印证 README「作品站」的旧结论，排除 |
+| `javdatabase` | 本机 `All connection attempts failed`；但它已有适配器、能抽生日/身高/三围，只是 slug 是罗马字、按中文名 0 命中。**唯一还能救的候选** |
+
+**两个不能用的探针环境**（重要，避免再白跑）：
+
+- 本机家宽到 `javdatabase` / `javbus` / `avbase` / `jav321` 全部连接失败。
+- 云主机（阿里云北京，出口是白名单 envoy 代理）到这些站一律 `503 server: envoy`，`dmm` 是地域封锁页，`minnano` 也 503。
+- 结论：**两者都不能代表 GitHub Actions 的出口**，一个源"能不能用"只能在 CI 里跑探针定论。
+
+**改动**：
+
+- `scraper/probe.py`：新增 `SAMPLE_ROMAN = "Yua Mikami"` 与 `Candidate.roman` 标记，对罗马字 slug 的站
+  多跑一遍 `search-roman` —— 否则"按中文名查不到"会被误读成"这站没用"。同时把 `minnano` 加进
+  `CANDIDATES`（用普通 HTTP 打，就是要记录 CI 侧的真实状态码，而不是靠印象）。
+- `.github/workflows/actor-sync.yml`：`workflow_dispatch` 新增 `probe_sites` 输入 → `env.PROBE_SITES`；
+  以前它写死在 workflow 顶层 `env`，dispatch 覆盖不了，验一个源就得改文件再推一次。探针轮次下
+  校验/刷文档/心跳/提交/文档门禁全部 `if: env.PROBE_SITES == ''` 跳过，不会把 `state/last_run.json`
+  的变化当成"自动同步演员数据"提交上去。
+- README §6.4 补两行实测结论 + 一条"探针结果只在跑探针的出口上成立"的规矩；§7 更新触发参数。
