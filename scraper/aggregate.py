@@ -72,7 +72,16 @@ def _write_json(path: Path, value: dict[str, Any]) -> None:
 
 
 class State:
-    """``state/actors.json`` + ``state/sites.json`` 的薄封装。"""
+    """``state/actors.json`` + ``state/sites.json`` 的薄封装。
+
+    **键一律是数据 ``key``（不是展示名 ``name``）**：记录改名时 ``name`` 会变、``key``
+    不变。早先用展示名做键，2027-01-02 实测 15,457 条里有 219 条对不上任何记录 —— 全是
+    种子名单里从未入库的名字（``priority.txt`` 写繁體、数据里是日文新字体，``key_of()``
+    不做繁简归一，两边就永远不是同一个 key）。迁移脚本见 ``tools/migrate_state_keys.py``。
+
+    每人的状态只存真正被读的三个字段：``last_attempt``（排队用）、``fail_streak``、
+    ``next_due``。早先还写 ``fields_hash`` 与 ``last_ok``，全仓没有任何地方读，纯占体积。
+    """
 
     def __init__(self, state_dir: Path = STATE_DIR) -> None:
         self.dir = state_dir
@@ -104,37 +113,45 @@ class State:
         entry["skip_until"] = None
         entry["last_ok"] = _stamp()
 
-    def last_attempt(self, name: str) -> str:
+    def last_attempt(self, key: str) -> str:
         """上次什么时候试过这个人;没试过返回空串(排序时排最前)。"""
-        return (self.actors.get(name) or {}).get("last_attempt") or ""
+        return (self.actors.get(key) or {}).get("last_attempt") or ""
 
-    def due(self, name: str, refresh_days: int = 30) -> bool:
-        entry = self.actors.get(name) or {}
+    def due(self, key: str) -> bool:
+        entry = self.actors.get(key) or {}
         next_due = entry.get("next_due")
         if not next_due:
             return True
         return _now() >= datetime.strptime(next_due, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
 
-    def record_attempt(self, name: str, ok: bool, fields_hash: str | None) -> None:
-        entry = self.actors.setdefault(name, {})
+    def record_attempt(self, key: str, ok: bool) -> None:
+        entry = self.actors.setdefault(key, {})
         entry["last_attempt"] = _stamp()
         if ok:
-            entry["last_ok"] = _stamp()
             entry["fail_streak"] = 0
             entry["next_due"] = _stamp(_now() + timedelta(days=30))
-            if fields_hash:
-                entry["fields_hash"] = fields_hash
         else:
             entry["fail_streak"] = int(entry.get("fail_streak", 0)) + 1
             hours = BACKOFF_HOURS[min(entry["fail_streak"] - 1, len(BACKOFF_HOURS) - 1)]
             entry["next_due"] = _stamp(_now() + timedelta(hours=hours))
 
-    def record_miss(self, name: str, days: int = MISS_DAYS) -> None:
+    def record_miss(self, key: str, days: int = MISS_DAYS) -> None:
         """站点确实回答了,但没这人的资料: 不算失败,只是晚点再问。"""
-        entry = self.actors.setdefault(name, {})
+        entry = self.actors.setdefault(key, {})
         entry["last_attempt"] = _stamp()
         entry["fail_streak"] = 0
         entry["next_due"] = _stamp(_now() + timedelta(days=days))
+
+    def prune(self, valid_keys: set[str]) -> int:
+        """删掉数据与种子名单里都不存在的键,返回删了几条。
+
+        数据与种子名单里都没有的键留着没有任何用处（删记录、改名、手工清理后都会留下），
+        不清就会一直涨;种子名单里的名字不算孤儿 —— 它们还要被重试,只是暂时没入库。
+        """
+        orphans = [key for key in self.actors if key not in valid_keys]
+        for key in orphans:
+            del self.actors[key]
+        return len(orphans)
 
     def save(self) -> None:
         _write_json(self.dir / "actors.json", self.actors_doc)
@@ -350,11 +367,6 @@ def due_names(
     return picked[:limit] if limit else picked
 
 
-def _hash_fields(fields: dict[str, Any]) -> str:
-    payload = json.dumps(fields, ensure_ascii=False, sort_keys=True).encode("utf-8")
-    return hashlib.sha256(payload).hexdigest()[:16]
-
-
 async def _profile_one(
     name: str,
     site: str,
@@ -438,10 +450,12 @@ async def sync_l2(
         if deadline is not None and time.monotonic() > deadline:
             stats["budget_exhausted"] = True
             break
-        if not state.due(name):
+        current = records.get(key_of(name))
+        # 状态一律用数据 key: 展示名会随改名变, key 不变
+        state_key = (current or {}).get("key") or key_of(name)
+        if not state.due(state_key):
             stats["skipped"] += 1
             continue
-        current = records.get(key_of(name))
         hints = hints_of(name, current)
         # 档案还缺关键项的人才值得用别名再查一遍(见 needs_more)
         queries = query_chain(name, current, alias_limit) if (current and needs_more(current)) else [name]
@@ -470,7 +484,7 @@ async def sync_l2(
         if not results:
             if answered_any:
                 # 站点正常回答,只是没有这个人的资料
-                state.record_miss(name)
+                state.record_miss(state_key)
                 stats["miss"] += 1
             else:
                 # 全站点故障: 不改这个人的状态,等站点恢复后照常重试
@@ -482,13 +496,15 @@ async def sync_l2(
             merged = record if merged is None else merge(merged, record)
         assert merged is not None
         records[merged["key"]] = merged
-        state.record_attempt(name, ok=True, fields_hash=_hash_fields(results[0].get("fields", {})))
+        state.record_attempt(state_key, ok=True)
         if current is None:
             stats["filled"] += 1
         else:
             stats["updated"] += 1
         if verbose and order % 25 == 0:
             print(f"  L2 进度 {order}/{len(names)} 新增 {stats['filled']} 更新 {stats['updated']}")
+    # 收尾顺手清孤儿: 数据与种子名单里都没有的 key 留着没用
+    pruned = state.prune(set(records) | {key_of(seed) for seed in load_names()})
     index = actors_store.pack(list(records.values()))
     state.save()
     stats.update(
@@ -496,6 +512,7 @@ async def sync_l2(
             "stage": "l2",
             "total": index["total"],
             "shards_written": index.get("shards_written"),
+            "state_pruned": pruned,
             "seconds": round(time.monotonic() - started, 1),
         }
     )

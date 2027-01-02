@@ -50,7 +50,7 @@ def test_seed_pool_still_selectable(monkeypatch):
 
 def test_derived_pool_respects_next_due(tmp_path, monkeypatch):
     state = aggregate.State(state_dir=tmp_path)
-    state.record_attempt("已抓过", ok=True, fields_hash=None)  # 30 天后才到期
+    state.record_attempt("已抓过", ok=True)  # 30 天后才到期
     monkeypatch.setattr(
         aggregate,
         "existing_records",
