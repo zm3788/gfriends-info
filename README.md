@@ -1,9 +1,9 @@
 # gfriends-info
 
-独立的演员资料数据服务：自动抓取、聚合、发布演员资料 JSON，二期再加只读查询接口。
+独立的演员资料数据服务：自动抓取、聚合、发布演员资料 JSON，二期补演员写真元数据，三期再加只读查询接口。
 
 - 状态：一期已上线并完成首轮覆盖率冲刺。`data/Actors/` 发布 **32,702 条 / 48 片 / 23,766,909 B（约 22.7 MiB）**，其中 `with_profile=10,449`、`with_avatar=32,555`、`with_alias=9,996`（2027-01-02 实测）。本地 `minnano` 分 136 批补完 13,317 个假名名字，`with_profile` 从 1,611 升到 10,449；`wikipedia`、`wikidata` 的 Actions 定时任务目前**已停用**，只剩手动 dispatch（见 §7）
-- 待办：见 [TODO.md](TODO.md)（一期静态数据 / 二期只读 API / 三期演员写真元数据）
+- 待办：见 [TODO.md](TODO.md)（一期静态数据 / 二期演员写真元数据 / 三期只读 API）
 - 建立日期：2027-01-01
 - 仓库：`zm3788/gfriends-info`（公开，`main` 分支）
 - 服务对象：任何需要演员资料的客户端，不绑定某个应用
@@ -228,7 +228,7 @@ gfriends-info/
 
 规则：已有字段来自更高优先级来源时不覆盖；同优先级来源可以更新值；新来源优先级更高才替换。
 
-注意 `minnano` 名义上是档案第一优先，但它**只在本地跑**（§6.4），因此 CI 里实际写档案的主力是 `wikipedia` 与 `wikidata`；本地跑过 minnano 的记录，之后 CI 的 wikipedia 数据不会把 minnano 已填的值改回去。
+注意 `minnano` 名义上是档案第一优先，但它**只在本地跑**（§6.4），CI 里实际写档案的主力在历史上是 `wikipedia` 与 `wikidata`；本地跑过 minnano 的记录，之后 CI 的 wikipedia 数据不会把 minnano 已填的值改回去。实测口径（2027-01-02，`data/Actors` 全量统计 `field_sources`）：档案类字段来自 `minnano` 的有 65,845 处，来自 `wikipedia` 的只有 308 处、`wikidata` 292 处 —— 也就是说 `with_profile` 的 10,449 条**几乎全部是 minnano 的功劳**，wikipedia 只补了简介与少量生日。
 
 ## 6. 数据来源与抓取策略
 
@@ -315,7 +315,7 @@ L2 是增值服务，按优先级逐步补，不追求一次抓完全部候选�
 | 站点 | CI 可达性 | 结论 |
 | --- | --- | --- |
 | `gfriends` | 通（raw / jsDelivr） | 主力，32,555 条头像与别名 |
-| `wikipedia` | 通（zh + ja MediaWiki API） | CI 里档案主力，30 个名字里 27–29 个有简介与生日，约 1.5 秒/人 |
+| `wikipedia` | CI 通；**本机 2027-01-02 实测 ja/zh 均超时**（`curl_cffi` chrome 与 `httpx` 双客户端、各 20 秒两次） | CI 里档案主力，30 个名字里 27–29 个有简介与生日，约 1.5 秒/人；适配器只取简介 + 生日 + 出生地，**不取身高/三围**。本机连不上，所以本地补档案只能靠 minnano |
 | `wikidata` | 通（`wbsearchentities` + `wbgetentities`） | 30/30 命中，生日、身高、多语别名，秒级 |
 | `javdatabase` | 通（搜索页 20 个 `/idols/` 链接） | 能抓，但站点用罗马字 slug，中文名匹配经常失败，实测 30 个名字 0 命中；不进默认站点 |
 | `minnano` | 本地通（浏览器指纹），CI 403 | 普通 `httpx`/`curl` 在本机会被掐断 TLS 握手（`WinError 10054` / `curl: (35)`），同一台机器用浏览器却能打开——拦的是 TLS 指纹而非 IP。改用 `curl_cffi` 的 `impersonate="chrome"`（`scraper/sources/browser.py`）后首页、搜索页、演员页全部 200；2027-01-02 跑完 13,317 个假名、命中率 66.4%（`with_profile` 1,611 → 10,449）。CI 侧仍按数据中心 IP 拦，故只在本地跑：`--sites minnano --kana-only` |
@@ -575,7 +575,7 @@ GET /v1/avatars/{key}
 
 ### 已拍板
 
-1. 项目分三期：一期静态数据与档案抓取，二期只读 API，三期演员写真元数据；**API 不在一期做**。
+1. 项目分三期：一期静态数据与档案抓取，二期演员写真元数据，三期只读 API；**API 不在一期做**，也不在二期做。
 2. 仓库名 `zm3788/gfriends-info`，且为**公开仓**（数据公开、secrets 只放 Actions）。
 3. 默认档案站点为 `wikipedia, wikidata`；`minnano` 走本地补；其余站点保留代码、不默认启用。
 4. 数据形态 `schema 1` + `fnv1a32-mod` + 48 片，客户端按 `index.json` 读 `shard_count`，不写死 48。
@@ -587,7 +587,7 @@ GET /v1/avatars/{key}
 
 1. ~~扩面池 1.3 万个假名名字的抓取节奏~~：**已拍板并跑完**（本地每批 100 个、批完 commit + push，136 批 / 13,317 个 / 13 小时，2027-01-02 结束）。
 2. 覆盖率怎么继续往上走：扩面池剩下的 22,253 个 key 全是中文译名/罗马字名，minnano 按名字检索基本 0 命中。要提覆盖率得换能按中文名检索的源、或接付费/自建数据源（`avdbs` 按韩文名可试）。
-3. 二期 API 开工时机：`with_profile` 现在 10,449 / 32,702 ≈ 32%，是等某个阈值还是随时开工。
+3. 三期 API 开工时机：`with_profile` 现在 10,449 / 32,702 ≈ 32%，是等某个阈值还是随时开工（已挪到二期写真元数据之后）。
 4. `image_urls` 的主地址要不要写成 raw GitHub（或补第二域名）：jsDelivr 对部分图片会 301 到 raw、行为按文件而异，HEAD 与 GET 也不一致；目前数据保持 jsDelivr 主地址 + raw 写进 `source_urls` 备用，客户端需能跟随跳转。
 
 > 2027-01-02 曾把“jsDelivr / raw 全部超时、只有 gcore 可用”写进 §14，重测无法复现，该结论已作废（见 §14 的更正说明）。
