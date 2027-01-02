@@ -5,7 +5,7 @@
 
 ## 一期：演员资料静态数据（已上线，继续补档案）
 
-- 已发布 `data/Actors/`：32,702 条 / 48 片 / 24,205,975 B（约 23.1 MiB），`with_profile=10,512`、`with_avatar=32,555`、`with_alias=9,841`（2027-01-02 实测）。
+- 已发布 `data/Actors/`：32,702 条 / 48 片 / 24,222,932 B（约 23.1 MiB），`with_profile=10,586`、`with_avatar=32,555`、`with_alias=9,841`（2027-01-02 实测）。
 - 站点实测结论（2027-01-01，详见 README §6.4）：
   - CI 稳定可用：`wikipedia`（30 个名字命中 27–29）、`wikidata`（30/30），已设为 workflow 默认。
   - 只能本地跑：`minnano` —— 国内直连会被掐断 TLS 指纹，CI 里又被数据中心 IP 403；改用 `curl_cffi`
