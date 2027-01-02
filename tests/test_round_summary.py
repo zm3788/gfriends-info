@@ -34,3 +34,10 @@ def test_a_few_dropped_values_is_normal_but_a_flood_is_warned():
         dropped_samples=["birthday='1901-00-00'"],
     )
     assert any("脏值过滤 41" in line for line in warnings_of(flood))
+
+
+def test_stale_site_pruning_is_reported_not_warned():
+    """站点状态收敛是常规动作,只在摘要里提一句,不当异常。"""
+    payload = _payload(names=5, stale_sites=4)
+    assert warnings_of(payload) == []
+    assert "清掉 4 个不在本轮的站点" in render(payload)

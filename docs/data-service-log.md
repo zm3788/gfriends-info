@@ -247,3 +247,27 @@ ANNA: birthday=0055-00-00 不是合法日期
 
 **为什么不在校验端放宽**：放宽等于把脏值放进公开数据，下游（MyAmane 等）照样会读到
 `1901-00-00`。脏值在入口处丢掉，校验端保持严格，CI 才是真的门禁。
+
+## 2027-01-02 站点健康去掉本地历史：`sites.json` 只留本轮参与抓取的站
+
+**问题**：`state/sites.json` 里同时留着 CI 与本地跑出来的记录，读起来会得出相反结论：
+
+```json
+"minnano": { "fail_streak": 0, "last_error": "…状态 403", "last_ok": "2027-01-01T17:25:33Z" }
+```
+
+CI 里 `minnano` 一直是 403，而本机 `--sites minnano --kana-only` 跑成功那次把 `last_ok` 盖上去、
+还把 `fail_streak` 清零了 —— 于是"CI 能不能用 minnano"这个关键事实在状态文件里完全看不出来。
+`javdb` / `javbus` / `javdatabase` 三个条目同理，全是本地探针留下的，CI 根本不跑。
+
+**改动**：
+
+- `State.keep_sites(active)`：删掉不在本轮 `--sites` 里的站点条目，返回删了几条；`sync_l2` 收尾
+  在 `prune()` 之后调用，条数记进 `stats.stale_sites`，摘要里提一句（常规动作，不告警）。
+- 清掉现有 `sites.json` 里的 4 条本地历史，只留 `wikipedia` / `wikidata`。
+- README §7.1 改口径：`sites.json` 是**运行时熔断状态**，不是站点审计历史；"某站能不能用"属于
+  验证结论，写在 §6.4。
+- 测试：`keep_sites` 单测（本轮熔断状态不能被误清）+ 一条 `sync_l2` 级断言（本地历史会被收敛掉）。
+
+**为什么不是"按运行环境打标"**：`fail_streak` / `skip_until` 是短期运行时状态，留着不在用的站点
+没有意义 —— 熔断只对"还在跑的站"有意义。要留历史就该另开审计文件，而不是往熔断状态里塞。

@@ -148,6 +148,20 @@ def _crashing_source():
     return SimpleNamespace(profile=profile)
 
 
+def test_sync_l2_drops_site_state_outside_this_round(monkeypatch, tmp_path):
+    """收尾收敛站点状态: 只留本轮跑过的站,本地跑过但不在本轮的条目要清掉。"""
+    _bind_sync(monkeypatch, tmp_path)
+    monkeypatch.setattr(aggregate.sources, "slow", _slow_source(0.0), raising=False)
+    seeded = aggregate.State(state_dir=tmp_path)
+    seeded.site_ok("minnano")  # 本机历史
+    seeded.site_ok("javdb")
+    seeded.save()
+
+    stats = asyncio.run(aggregate.sync_l2(["某甲"], ["slow"], verbose=False))
+    assert stats["stale_sites"] == 2
+    assert set(aggregate.State(state_dir=tmp_path).sites) == {"slow"}
+
+
 def test_one_site_crash_does_not_kill_the_round(monkeypatch, tmp_path):
     """整轮只有最后一次 pack(): 单站抛非 SourceError 异常时必须继续,不能把抓到的那份丢掉。"""
     packed = _bind_sync(monkeypatch, tmp_path)

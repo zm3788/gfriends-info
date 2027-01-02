@@ -59,3 +59,30 @@ def test_prune_drops_keys_outside_valid_set(tmp_path):
 
     assert state.prune({"在数据里", "种子里的"}) == 1
     assert set(state.actors) == {"在数据里", "种子里的"}
+
+
+def test_keep_sites_drops_sites_outside_this_round(tmp_path):
+    """站点健康是运行时状态,不是审计历史: 不在本轮 --sites 里的条目要清掉。
+
+    真实起因: 本机跑 `--sites minnano --kana-only` 会把 minnano 的 last_ok 写进
+    sites.json、还把 fail_streak 清零,而 CI 里 minnano 一直是 403 —— 两个运行方式
+    的历史混在同一个文件里,看状态文件会得出相反结论。
+    """
+    from scraper import aggregate
+
+    state = aggregate.State(state_dir=tmp_path)
+    state.site_ok("minnano")  # 本机那轮成功
+    state.site_ok("javdb")
+    state.site_failed("wikipedia", "超时")
+    state.site_failed("wikipedia", "超时")
+    state.site_failed("wikipedia", "超时")  # 达到阈值, 进熔断
+    state.sites["wikidata"] = {"fail_streak": 0}
+
+    assert state.keep_sites(("wikipedia", "wikidata")) == 2
+    assert set(state.sites) == {"wikipedia", "wikidata"}
+    # 本轮的熔断状态原样保留, 不该被这次收敛清掉
+    assert state.sites["wikipedia"]["skip_until"]
+
+    state.save()
+    reloaded = aggregate.State(state_dir=tmp_path)
+    assert set(reloaded.sites) == {"wikipedia", "wikidata"}

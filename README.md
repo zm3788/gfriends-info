@@ -483,14 +483,21 @@ python -m tools.sync_readme_stats --check  # 只检查
 {
   "version": 1,
   "sites": {
-    "javdb": {
-      "last_ok": "2027-01-01T00:00:00Z",
+    "wikipedia": {
+      "last_ok": "2027-01-02T08:14:50Z",
       "fail_streak": 0,
       "skip_until": null
     }
   }
 }
 ```
+
+口径：**它只描述「上一轮实际参与抓取的站点」，不是站点审计历史**。每轮 `sync_l2` 收尾调
+`State.keep_sites(sites)`，把不在本轮 `--sites` 里的条目删掉（条数记在 stats 的 `stale_sites`）。
+熔断状态（`fail_streak` / `skip_until`）只在"这一站还在用"时才有意义，留着不在用的站点会把
+不同运行方式的历史混在一起 —— 本机 `--sites minnano --kana-only` 跑一轮，会把 `minnano` 的
+`last_ok` 写在 CI 从未成功过的条目旁、还把 `fail_streak` 清零，看文件会以为"CI 里 minnano 是好的"。
+站点能不能用属于**验证结论**，应写在 §6.4；`sites.json` 只反映此刻的运行态。
 
 ### 7.2 心跳
 

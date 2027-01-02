@@ -153,6 +153,20 @@ class State:
             del self.actors[key]
         return len(orphans)
 
+    def keep_sites(self, active: "list[str] | tuple[str, ...] | set[str]") -> int:
+        """只留本轮实际参与抓取的站点,返回删掉几条。
+
+        ``sites.json`` 是**运行时熔断状态**,不是站点审计历史: 某站的失败次数与
+        ``skip_until`` 只在"这一站还在用"时才有意义。留着不在本轮集合里的条目会把
+        不同运行方式的记录混在一起 —— 本机用 ``--sites minnano`` 跑一轮,``minnano``
+        的 ``last_ok`` 就会写在 CI 从来没成功过的条目旁边,``fail_streak`` 还被清零,
+        看状态文件会以为"CI 里 minnano 是好的"。
+        """
+        stale = [site for site in self.sites if site not in set(active)]
+        for site in stale:
+            del self.sites[site]
+        return len(stale)
+
     def save(self) -> None:
         _write_json(self.dir / "actors.json", self.actors_doc)
         _write_json(self.dir / "sites.json", self.sites_doc)
@@ -520,6 +534,9 @@ async def sync_l2(
             print(f"  L2 进度 {order}/{len(names)} 新增 {stats['filled']} 更新 {stats['updated']}")
     # 收尾顺手清孤儿: 数据与种子名单里都没有的 key 留着没用
     pruned = state.prune(set(records) | {key_of(seed) for seed in load_names()})
+    # 站点健康只留本轮参与抓取的站点: 换站点集合(本地 minnano / 手工指定)后旧条目清掉,
+    # 免得"某站最近是好的"这类结论混着本地与 CI 的历史
+    stale_sites = state.keep_sites(sites)
     index = actors_store.pack(list(records.values()))
     state.save()
     stats.update(
@@ -528,6 +545,7 @@ async def sync_l2(
             "total": index["total"],
             "shards_written": index.get("shards_written"),
             "state_pruned": pruned,
+            "stale_sites": stale_sites,
             "seconds": round(time.monotonic() - started, 1),
             "dropped_values": len(dropped),
             "dropped_samples": sorted(set(dropped))[:5],

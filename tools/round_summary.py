@@ -68,6 +68,8 @@ def render(payload: dict[str, Any]) -> str:
             f"- 写盘: {l2.get('shards_written', '?')} 片，清孤儿 {l2.get('state_pruned', 0)} 条，"
             f"别名检索 {l2.get('alias_attempts', 0)} 次 / 命中 {l2.get('alias_hits', 0)}",
         ]
+        if l2.get("stale_sites"):
+            lines.append(f"- 站点状态: 清掉 {l2['stale_sites']} 个不在本轮的站点（只留本轮参与抓取的）")
         if l2.get("dropped_values"):
             samples = ", ".join(l2.get("dropped_samples") or []) or "-"
             lines.append(f"- 脏值过滤: {l2['dropped_values']} 处字段值入库前被判非法丢弃（样本: {samples}）")
