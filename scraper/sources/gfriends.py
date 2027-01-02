@@ -4,7 +4,8 @@
 文件夹 51 个(按假名/字母分组的厂牌与来源),叶子约 10.7 万个,唯一目标名约 3.4 万个。
 
 一个目标名可能出现在多个文件夹: 视作同一演员的多张头像,``image_urls`` 保留多张,第一张为主。
-URL 走 jsDelivr(国内可直连,且支持 CDN 缓存),raw 地址写进 ``source_urls`` 备用。
+``image_urls`` 用 raw GitHub 地址(2027-01-02 起;此前用 jsDelivr,见 ``docs/data-service-log.md``),
+仓库页面地址写进 ``source_urls``。
 """
 
 from __future__ import annotations
@@ -20,7 +21,10 @@ FILE_TREE_URLS = (
     "https://cdn.jsdelivr.net/gh/gfriends/gfriends@master/Filetree.json",
     "https://raw.githubusercontent.com/gfriends/gfriends/master/Filetree.json",
 )
-CONTENT_CDN = "https://cdn.jsdelivr.net/gh/gfriends/gfriends@master/Content"
+#: 头像主地址: raw GitHub。jsDelivr 不是主地址 —— 它按文件缓存分支内容、部分图片还会 301 回 raw,
+#: 同一批地址里行为不一致(见 ``docs/data-service-log.md`` 2027-01-02)。需要 CDN 的客户端把
+#: ``raw.githubusercontent.com/gfriends/gfriends/master/Content`` 换成
+#: ``cdn.jsdelivr.net/gh/gfriends/gfriends@master/Content`` 即可,记录里一律写 raw。
 CONTENT_RAW = "https://raw.githubusercontent.com/gfriends/gfriends/master/Content"
 REPO_BLOB = "https://github.com/gfriends/gfriends/blob/master/Content"
 #: 单个演员最多留几张头像,避免一条记录塞进十几张图把分片撑大
@@ -34,10 +38,10 @@ def _quote_path(*parts: str) -> str:
 
 
 def _image_urls(folder: str, filename: str) -> tuple[str, str]:
-    """返回 (CDN 地址, 仓库页面地址);文件名里的 ``?t=`` 是缓存时间戳,不参与路径。"""
+    """返回 (raw 图片地址, 仓库页面地址);文件名里的 ``?t=`` 是缓存时间戳,不参与路径。"""
     clean = filename.split("?", 1)[0]
     path = _quote_path(folder, clean)
-    return f"{CONTENT_CDN}/{path}", f"{REPO_BLOB}/{path}"
+    return f"{CONTENT_RAW}/{path}", f"{REPO_BLOB}/{path}"
 
 
 async def fetch_filetree(verbose: bool = False) -> dict[str, Any]:
@@ -92,9 +96,9 @@ def records_from_filetree(data: dict[str, Any], verbose: bool = False) -> list[d
         sources: list[str] = []
         provider = ""
         for folder, value, _ in entries:
-            cdn, blob = _image_urls(folder, value)
-            if cdn not in images:
-                images.append(cdn)
+            image, blob = _image_urls(folder, value)
+            if image not in images:
+                images.append(image)
             if not provider:
                 provider = f"{folder}/{value.split('?', 1)[0]}"
                 sources.append(blob)

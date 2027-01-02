@@ -58,7 +58,7 @@ https://raw.githubusercontent.com/zm3788/gfriends-info/main/data/Actors/shard-XX
 
 分片地址把 `index.json` 换成 `shard-XX.json` 即可，无需 token。
 
-**不要用 jsDelivr 的 `@main`**：它按文件缓存分支内容，机器人一提交就出现 `index.json` 是新版、分片还是旧版，`sha256` 校验必然失败（2027-01-01 实测 jsDelivr 停在首版 `with_profile=0`，raw 已是 68）。一定要用它，就把地址钉到某个 commit sha。
+**不要用 jsDelivr 的 `@main`**：它按文件缓存分支内容，机器人一提交就出现 `index.json` 是新版、分片还是旧版，`sha256` 校验必然失败（2027-01-01 实测 jsDelivr 停在首版 `with_profile=0`，raw 已是 68）。一定要用它，就把地址钉到某个 commit sha。同一条理由现在也适用于记录里的头像地址：`image_urls` 一律写 raw GitHub（§6.2）。
 
 raw 也有几分钟边缘缓存，所以校验不通过时按"缓存过渡期"处理：等 5–10 秒重取，连续超过 10 分钟仍不符才算数据问题。
 
@@ -203,7 +203,7 @@ gfriends-info/
 | `stats.with_avatar` | 32,555 |
 | `stats.with_alias` | 9,815 |
 | `stats.with_conflict` | 3 |
-| `updated_at` | `2027-01-02T08:14:51Z` |
+| `updated_at` | `2027-01-02T08:41:05Z` |
 
 `with_profile` = 至少填了一个档案字段（生日 / 身高三围 / 出生地 / 简介）的记录数；`with_avatar` = 有 `image_urls`；`with_alias` = 有别名。剩下的 22,227 条只有身份与头像，就是扩面池（§6.3）。`with_conflict` = 带 `conflicts` 字段（跨源数值打架）的记录数，不看这个就得扫全量分片才知道有多少条在冲突。体积、单片大小与下载量见 §5.4。
 
@@ -238,7 +238,7 @@ gfriends-info/
 - `key` 是身份，`name` 是展示名；改名时保留 `key`，旧名并入 `aliases`。
 - `aliases` 永远取并集，不因某次抓取失败而删除；条数不设上限，但**别名先归一到基本名**，图片序号写法（`某甲-131`）不算别名 —— gfriends 的同名文件会带序号，早先整包塞进别名，`吉高寧々` 一条挂了 988 个（2027-01-02 已清，见 §6.5 与 `tools/normalize_aliases.py`）。
 - 不发布 `raw` 站点快照。
-- 头像只存 URL；gfriends 图片优先写 jsDelivr 地址，raw GitHub 作备用。
+- 头像只存 URL；一律写 **raw GitHub** 地址（`raw.githubusercontent.com/gfriends/gfriends/master/Content/...`），不写 jsDelivr（2027-01-02 改，见 §5.4 与 `docs/data-service-log.md`）。
 - `provider_ids` 用于同名演员消歧。
 - **`conflicts`（可选，`schema 2` 起）**：不同来源对同一字段给出不同值时留痕，形如 `{"height": [{"source": "wikipedia", "value": 160}]}` —— 正式字段里是优先级更高那家的值，这里存输家的值，每字段最多 3 条；同一个源自己改了值不算冲突。没有冲突就不写这个字段。
 - **`updated_at` 只在内容真的变了才刷新**：一轮什么都没抓到不会让时间戳往前跳，所以"多久没更新"是可信的；只换了更权威的来源给同一个值也不算内容变化（那是 `field_sources` 的事）。
@@ -267,9 +267,9 @@ gfriends-info/
 | 项 | 实测值 |
 |---|---|
 | 分片 | 48 片，每片 611–734 条 |
-| raw 总计 | 23,770,303 B ≈ 22.7 MiB |
-| 单片 raw | 435,534 – 535,749 B（约 425–523 KiB） |
-| 48 片 gzip 合计 | 2,386,999 B ≈ 2.3 MiB |
+| raw 总计 | 24,190,147 B ≈ 23.1 MiB |
+| 单片 raw | 443,352 – 544,953 B（约 433–532 KiB） |
+| 48 片 gzip 合计 | 2,392,325 B ≈ 2.3 MiB |
 | `index.json` | 6,382 B |
 
 说明：
@@ -297,9 +297,9 @@ L2 是增值服务，按优先级逐步补，不追求一次抓完全部候选�
 - 只读 `Filetree.json`，不下载图片。
 - 从路径和文件夹名提取演员名、别名、头像 URL。
 - 同一演员多张图时，`image_urls` 保留多张，第一张为主头像。
-- 头像 URL 优先使用 jsDelivr：
-  `https://cdn.jsdelivr.net/gh/gfriends/gfriends@master/Content/...`
-  raw GitHub 地址作为备用。
+- 头像 URL 一律写 raw GitHub：
+  `https://raw.githubusercontent.com/gfriends/gfriends/master/Content/...`
+  以前写 jsDelivr（`cdn.jsdelivr.net/gh/gfriends/gfriends@master/Content/...`），2027-01-02 换掉：jsDelivr 按文件缓存分支内容，同一批地址里有的直出、有的 301 回 raw（见 §5.4）。需要 CDN 的客户端自己把 host 换回去即可，路径完全一致。
 - 这一步可以覆盖大量演员，但只有头像和别名，没有档案字段。
 
 #### 6.2.1 规模口径
@@ -595,7 +595,7 @@ GET /v1/avatars/{key}
 
 ### 阶段 2：L1 gfriends 索引（已完成）
 
-- `scraper/sources/gfriends.py`：读 `Filetree.json`（jsDelivr 优先，raw 兜底），按基本名归并。
+- `scraper/sources/gfriends.py`：读 `Filetree.json`（取索引时 jsDelivr 优先、raw 兜底），按基本名归并；记录里的 `image_urls` 一律写 raw GitHub（2027-01-02 起，`tools/migrate_image_host.py` 负责把存量地址换过去）。
 - 实跑产出的记录全部带头像；当前总条数见 §5.2（后续新增记录来自档案与别名）。
 
 ### 阶段 3：L2 档案抓取（进行中）
@@ -656,7 +656,7 @@ GET /v1/avatars/{key}
 1. ~~扩面池 1.3 万个假名名字的抓取节奏~~：**已拍板并跑完**（本地每批 100 个、批完 commit + push，136 批 / 13,317 个 / 13 小时，2027-01-02 结束）。
 2. 覆盖率怎么继续往上走：扩面池剩下的 key（规模见 §6.3）全是中文译名/罗马字名，minnano 按名字检索基本 0 命中。要提覆盖率得换能按中文名检索的源、或接付费/自建数据源（`avdbs` 按韩文名可试）。
 3. 三期 API 开工时机：`with_profile` 现在约 32%（见 §5.2），是等某个阈值还是随时开工（已挪到二期写真元数据之后）。
-4. `image_urls` 的主地址要不要写成 raw GitHub（或补第二域名）：jsDelivr 对部分图片会 301 到 raw、行为按文件而异，HEAD 与 GET 也不一致；目前数据保持 jsDelivr 主地址 + raw 写进 `source_urls` 备用，客户端需能跟随跳转。
+4. ~~`image_urls` 的主地址要不要写成 raw GitHub~~：**已定**（2027-01-02）：主地址改 raw GitHub，jsDelivr 不再出现在记录里。理由是 jsDelivr 按文件缓存分支内容、部分图片还会 301 回 raw，HEAD 与 GET 行为还不一致；客户端需要 CDN 时把 host 换回去即可，路径完全一致（`tools/migrate_image_host.py` 就是做这个替换的）。
 
 ## 12. 数据服务契约
 

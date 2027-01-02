@@ -301,3 +301,27 @@ CI 里 `minnano` 一直是 403，而本机 `--sites minnano --kana-only` 跑成�
   校验/刷文档/心跳/提交/文档门禁全部 `if: env.PROBE_SITES == ''` 跳过，不会把 `state/last_run.json`
   的变化当成"自动同步演员数据"提交上去。
 - README §6.4 补两行实测结论 + 一条"探针结果只在跑探针的出口上成立"的规矩；§7 更新触发参数。
+
+## 2027-01-02 `image_urls` 主地址改 raw GitHub（原 jsDelivr）
+
+**决定**：头像地址一律写 `raw.githubusercontent.com/gfriends/gfriends/master/Content/...`，
+不再是 jsDelivr。README §11 里"要不要改成 raw 主"那条待定项随之关闭。
+
+**为什么**：jsDelivr 对 gfriends 的图片不是统一出图 —— 部分文件直出 200、部分 301 到 raw，
+而且 HEAD 与 GET 结果还不一致（2027-01-02 实测，见上一条"图片域名纠错"）。"jsDelivr 为主"在图片上
+本来就不成立，写 raw 是把真实的最终地址写进数据，客户端不必再靠跟随跳转。
+
+**改动**：
+
+- `scraper/sources/gfriends.py`：`_image_urls` 返回 raw 地址；删掉 `CONTENT_CDN` 常量，改为在注释里写明
+  jsDelivr 等价地址（host 换回 `cdn.jsdelivr.net/gh/gfriends/gfriends@master/Content` 即可，路径一致）。
+- `tools/migrate_image_host.py`：一次性迁移工具，只换域名前缀、路径不动，幂等（已是 raw 的跳过），
+  迁完走 `pack()` 重算 `bytes`/`sha256`/`stats` 与 `updated_at`。
+- 数据：32,702 条里 32,555 条有头像，全部迁完（69,974 个 URL）；分片总字节 23,770,303 → 24,190,147
+  （raw 地址比 jsDelivr 长约 6 字节/条）。`with_avatar` 仍是 32,555。
+- `tests/test_gfriends_images.py`：钉住"`image_urls` 必须是 raw、不含 jsdelivr、不带 `?t=` 缓存时间戳"，
+  以及 `source_urls` 存的是仓库页面而不是图片直链。
+- README §5.2 / §6.2 / §3.1 / §11 四处口径同步。
+
+**没动的**：`Filetree.json` 的**取用**顺序仍是 jsDelivr 优先、raw 兜底（国内拉 6.5 MB 索引 jsDelivr 更稳），
+与"记录里写什么地址"是两件事。`tools/verify_published.py` 的 `--cdn` 参考项也不变。
