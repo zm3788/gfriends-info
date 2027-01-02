@@ -69,3 +69,15 @@ def test_due_names_filters_before_limit(tmp_path):
     picked = aggregate.due_names(state, limit=2, names=["甲", "乙", "丙", "丁"])
     # 先截前 2 个再筛到期会得到空列表,那样名单后面的名字永远轮不到
     assert picked == ["乙", "丙"]
+
+
+def test_due_names_puts_retried_people_behind_untried(tmp_path):
+    """退避到期的人不能凭字典序插回队首,否则队尾从没试过的永远轮不上。"""
+    state = aggregate.State(state_dir=tmp_path)
+    # 甲: 昨天失败过一次(已退避到期);丙: 刚刚失败(也已到期,退避更近)
+    state.actors["甲"] = {"last_attempt": "2027-01-01T00:00:00Z", "next_due": "2027-01-01T01:00:00Z"}
+    state.actors["丙"] = {"last_attempt": "2027-01-02T06:00:00Z", "next_due": "2027-01-02T07:00:00Z"}
+    # 乙: 从没试过
+
+    picked = aggregate.due_names(state, names=["甲", "乙", "丙"])
+    assert picked == ["乙", "甲", "丙"]

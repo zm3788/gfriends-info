@@ -103,6 +103,10 @@ class State:
         entry["skip_until"] = None
         entry["last_ok"] = _stamp()
 
+    def last_attempt(self, name: str) -> str:
+        """上次什么时候试过这个人;没试过返回空串(排序时排最前)。"""
+        return (self.actors.get(name) or {}).get("last_attempt") or ""
+
     def due(self, name: str, refresh_days: int = 30) -> bool:
         entry = self.actors.get(name) or {}
         next_due = entry.get("next_due")
@@ -335,9 +339,15 @@ def due_names(
 
     必须**先筛到期、再截数量**。反过来(先截前 N 个再筛)会让固定的前 N 个人反复被处理,
     其余几千个名字永远轮不到 —— 早期版本的 ``--limit 20`` 就是这个毛病。
+
+    到期之后还要**按上次尝试时间升序**排: 扩容池按名字字典序,"某某"这类排在最前的
+    人如果一直查不到,退避 1 小时后又会到期,仍排在原地 —— 每轮都把 ``--limit`` 的
+    配额吃在队首几个人身上,后面从没试过的永远排不上。没试过的(空串)排最前,
+    其次是搁置最久的,刚失败完的退到队尾。排序稳定,同时间的人保持池内次序。
     """
     pool = work_pool(pool_source) if names is None else names
     picked = [name for name in pool if state.due(name)]
+    picked.sort(key=state.last_attempt)
     return picked[:limit] if limit else picked
 
 
