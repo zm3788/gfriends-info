@@ -192,3 +192,18 @@ jsDelivr 参考: updated_at=2027-01-01T03:40:10Z(分支缓存会滞后,只可用
   全部 48 片重写，数据 23,766,909 → 23,736,450 字节。
 
 **别名不设条数上限**：真别名越多越好，只清"归一后等于自己"的写法。
+
+## 2027-01-02 把新指标摆到台面上 + 补测试
+
+**问题**：`budget_exhausted`、`crashed`、`state_pruned`、`shards_written` 只躺在
+`state/last_run.json` 里，workflow 既不 warning 也不进 step summary —— 预算用尽、某站适配器崩了、
+一轮片都没写进去，Actions 页面上全是绿的，只能去翻日志才看得见。
+
+**改动**：
+
+- 新增 `tools/round_summary.py`：读上一轮 payload，输出 markdown 摘要；`--warnings` 只打
+  `::warning::` 注解（预算用尽 / 适配器崩溃 / 全站故障 / 前 5 条错误）。空轮次（`shards_written=0`）
+  不算异常，摘要里明写"数据未变，属于正常结果"，免得每 6 小时一条假警报。
+- `actor-sync.yml` 在 Heartbeat 前加 `Round summary` 步骤，摘要进 `$GITHUB_STEP_SUMMARY`。
+- 补测试：`State.prune()` 单测（有效集合外一律删）、预算用例里断言"用尽也走收尾、孤儿被清掉"、
+  `round_summary` 的三条告警口径。

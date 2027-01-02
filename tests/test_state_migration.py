@@ -46,3 +46,16 @@ def test_migrate_strips_dead_fields():
     }
     migrated, _ = migrate(actors, valid_keys={"某乙"})
     assert set(migrated["某乙"]) == {"last_attempt", "fail_streak", "next_due"}
+
+
+def test_prune_drops_keys_outside_valid_set(tmp_path):
+    """prune 只管"不在有效集合里就删"; 有效集合由调用方给(数据 key ∪ 种子 key)。"""
+    from scraper import aggregate
+
+    state = aggregate.State(state_dir=tmp_path)
+    state.actors["在数据里"] = {"last_attempt": "2027-01-01T00:00:00Z"}
+    state.actors["种子里的"] = {"last_attempt": "2027-01-01T00:00:00Z"}
+    state.actors["哪都没有"] = {"last_attempt": "2027-01-01T00:00:00Z"}
+
+    assert state.prune({"在数据里", "种子里的"}) == 1
+    assert set(state.actors) == {"在数据里", "种子里的"}

@@ -89,7 +89,7 @@ def _bind_sync(monkeypatch, tmp_path):
     """把 sync_l2 的落盘与状态都指到临时目录,别碰真数据。"""
     real_state = aggregate.State
     monkeypatch.setattr(aggregate, "existing_records", lambda: {})
-    monkeypatch.setattr(aggregate, "State", lambda: real_state(state_dir=tmp_path))
+    monkeypatch.setattr(aggregate, "State", lambda **kwargs: real_state(state_dir=tmp_path))
     packed: list[list[dict]] = []
     monkeypatch.setattr(
         aggregate.actors_store,
@@ -125,6 +125,10 @@ def test_sync_l2_stops_at_budget_and_still_packs(monkeypatch, tmp_path):
     """被 CI 的 timeout 杀掉会整轮白跑; 预算到点必须收尾写盘。"""
     packed = _bind_sync(monkeypatch, tmp_path)
     monkeypatch.setattr(aggregate.sources, "slow", _slow_source(0.03), raising=False)
+    # 塞一条孤儿状态: 收尾的 prune 必须顺手清掉,并记进 stats
+    orphan = aggregate.State(state_dir=tmp_path)
+    orphan.actors["哪都没有这个人"] = {"last_attempt": "2027-01-01T00:00:00Z"}
+    orphan.save()
     names = [f"演员{i}" for i in range(8)]
 
     stats = asyncio.run(
@@ -133,6 +137,8 @@ def test_sync_l2_stops_at_budget_and_still_packs(monkeypatch, tmp_path):
     assert stats["budget_exhausted"] is True
     assert stats["skipped"] < len(names)  # 没把 8 个都跑完
     assert packed, "收尾时仍然要写盘"
+    assert stats["state_pruned"] >= 1, "预算用尽也要走收尾,顺手把孤儿清掉"
+    assert "哪都没有这个人" not in aggregate.State(state_dir=tmp_path).actors
 
 
 def _crashing_source():

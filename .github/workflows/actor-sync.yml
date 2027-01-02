@@ -113,6 +113,13 @@ jobs:
           fi
           exit 0
 
+      - name: Round summary
+        # 预算用尽 / 适配器崩 / 全站故障不该只躺在 payload JSON 里: 摘要进 step summary,
+        # 异常打成注解,页面上一眼能看见,不用下载日志排查。
+        run: |
+          uv run python -m tools.round_summary --warnings
+          uv run python -m tools.round_summary >> "$GITHUB_STEP_SUMMARY"
+
       - name: Heartbeat
         run: uv run python tools/heartbeat.py
 
