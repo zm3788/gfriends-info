@@ -117,6 +117,8 @@ def measure(root: Path) -> dict[str, object]:
         "with_profile": with_profile,
         "with_avatar": int(stats["with_avatar"]),
         "with_alias": int(stats["with_alias"]),
+        # 老清单可能还没有这个键(统计口径新增), 缺就当 0
+        "with_conflict": int(stats.get("with_conflict", 0)),
         "updated_at": index["updated_at"],
         "index_bytes": index_path.stat().st_size,
         "raw_total": raw_total,
@@ -185,6 +187,13 @@ def sync_readme(text: str, v: dict[str, object]) -> tuple[str, list[str]]:
         rf"\g<1>{_fmt(v['with_alias'])}\g<2>",
         missing,
         "README 5.2 with_alias 行",
+    )
+    t = _sub(
+        t,
+        r"(\| `stats\.with_conflict` \| )[\d,]+( \|)",
+        rf"\g<1>{_fmt(v['with_conflict'])}\g<2>",
+        missing,
+        "README 5.2 with_conflict 行",
     )
     t = _sub(
         t,

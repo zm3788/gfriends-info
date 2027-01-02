@@ -85,7 +85,7 @@ def _atomic_write(path: Path, text: str, skip_if_same: bool = False) -> bool:
 
 
 def _stats_of(items: list[dict[str, Any]]) -> dict[str, int]:
-    with_profile = with_avatar = with_alias = 0
+    with_profile = with_avatar = with_alias = with_conflict = 0
     for item in items:
         if any(item.get(field) not in (None, "", 0) for field in PROFILE_FIELDS):
             with_profile += 1
@@ -93,7 +93,15 @@ def _stats_of(items: list[dict[str, Any]]) -> dict[str, int]:
             with_avatar += 1
         if item.get("aliases"):
             with_alias += 1
-    return {"with_profile": with_profile, "with_avatar": with_avatar, "with_alias": with_alias}
+        if item.get("conflicts"):
+            with_conflict += 1
+    return {
+        "with_profile": with_profile,
+        "with_avatar": with_avatar,
+        "with_alias": with_alias,
+        # 跨源数值打架的记录数: 不看这个就得扫全量分片才知道有多少条在冲突
+        "with_conflict": with_conflict,
+    }
 
 
 def pack(

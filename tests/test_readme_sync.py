@@ -74,6 +74,7 @@ def _build_tree(tmp_path: Path) -> Path:
             "| `stats.with_profile` | 9,999（99.9%） |",
             "| `stats.with_avatar` | 9,999 |",
             "| `stats.with_alias` | 9,999 |",
+            "| `stats.with_conflict` | 9,999 |",
             "| `updated_at` | `2020-01-01T00:00:00Z` |",
             "剩下的 9,999 条只有身份与头像，就是扩面池（§6.3）。",
             *_field_rows(),
@@ -121,6 +122,7 @@ def test_sync_updates_all_numbers(tmp_path: Path) -> None:
     assert "| 分片 | 2 片 |" in readme
     assert "| `stats.with_profile` | 1（50.0%） |" in readme
     assert "| `stats.with_alias` | 0 |" in readme
+    assert "| `stats.with_conflict` | 0 |" in readme
     assert "| `updated_at` | `2027-01-01T00:00:00Z` |" in readme
     assert "剩下的 1 条只有身份与头像" in readme
     assert "| 扩面池 `expand` | 口径 | 用途 | 1（说明） |" in readme

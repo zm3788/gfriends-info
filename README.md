@@ -168,7 +168,7 @@ gfriends-info/
     "with_avatar": 0,
     "with_alias": 0
   },
-  "shards_written": 3,
+  "shards_written": 0,
   "shards": [
     {
       "name": "shard-00.json",
@@ -202,9 +202,10 @@ gfriends-info/
 | `stats.with_profile` | 10,449（32.0%） |
 | `stats.with_avatar` | 32,555 |
 | `stats.with_alias` | 9,792 |
-| `updated_at` | `2027-01-02T07:18:42Z` |
+| `stats.with_conflict` | 0 |
+| `updated_at` | `2027-01-02T07:25:12Z` |
 
-`with_profile` = 至少填了一个档案字段（生日 / 身高三围 / 出生地 / 简介）的记录数；`with_avatar` = 有 `image_urls`；`with_alias` = 有别名。剩下的 22,253 条只有身份与头像，就是扩面池（§6.3）。体积、单片大小与下载量见 §5.4。
+`with_profile` = 至少填了一个档案字段（生日 / 身高三围 / 出生地 / 简介）的记录数；`with_avatar` = 有 `image_urls`；`with_alias` = 有别名。剩下的 22,253 条只有身份与头像，就是扩面池（§6.3）。`with_conflict` = 带 `conflicts` 字段（跨源数值打架）的记录数，不看这个就得扫全量分片才知道有多少条在冲突。体积、单片大小与下载量见 §5.4。
 
 **逐字段**（`条数` = 该字段非空的记录数，`填充率` = 条数 ÷ 记录数）：
 
@@ -268,7 +269,7 @@ gfriends-info/
 | raw 总计 | 23,736,450 B ≈ 22.6 MiB |
 | 单片 raw | 435,534 – 534,308 B（约 425–522 KiB） |
 | 48 片 gzip 合计 | 2,367,535 B ≈ 2.3 MiB |
-| `index.json` | 6,364 B |
+| `index.json` | 6,381 B |
 
 说明：
 

@@ -207,3 +207,10 @@ jsDelivr 参考: updated_at=2027-01-01T03:40:10Z(分支缓存会滞后,只可用
 - `actor-sync.yml` 在 Heartbeat 前加 `Round summary` 步骤，摘要进 `$GITHUB_STEP_SUMMARY`。
 - 补测试：`State.prune()` 单测（有效集合外一律删）、预算用例里断言"用尽也走收尾、孤儿被清掉"、
   `round_summary` 的三条告警口径。
+
+## 2027-01-02 清单补 `with_conflict`，示例值不再写死
+
+- `index.stats` 增加 `with_conflict`（带 `conflicts` 字段的记录数）：不扫全量分片就能看出有多少条在跨源打架。
+  README §5.2 总体情况表加一行，`tools/sync_readme_stats.py` 加对应锚点（老清单缺这个键时按 0 处理）。
+- `data/Actors/README.md` 与 README 的 `index.json` 示例里 `shards_written` 从写死的 `3` 改成 `0`，
+  并注明"它是每轮的量，真实值看当前 `index.json`"—— 示例值不该冒充常量。

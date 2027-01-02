@@ -163,3 +163,13 @@ def test_pack_keeps_index_timestamp_when_nothing_changed(tmp_path):
     )
     assert third["shards_written"] == 1
     assert third["updated_at"] == "2027-02-02T00:00:00Z", "内容变了,时间必须前进"
+
+
+def test_pack_counts_records_with_conflicts(tmp_path):
+    """清单里要能直接看出"多少条记录在跨源打架",不然得扫全量分片。"""
+    items = [
+        {"key": "甲", "name": "甲", "conflicts": {"height": [{"source": "wikipedia", "value": 160}]}},
+        {"key": "乙", "name": "乙"},
+    ]
+    index = actors_store.pack(items, data_dir=tmp_path, shard_count=4)
+    assert index["stats"]["with_conflict"] == 1
