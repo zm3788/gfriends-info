@@ -1,14 +1,15 @@
 {
-  "at": "2027-01-02T09:34:38Z",
+  "at": "2027-01-02T09:38:24Z",
   "command": "sync",
   "sites": [
-    "wikipedia",
-    "wikidata"
+    "javdatabase"
   ],
   "pool_source": "data",
-  "pool_expand": 22208,
-  "pool_refresh": 10494,
-  "pool_scripts": "all",
+  "pool_expand": 22204,
+  "pool_refresh": 10498,
+  "pool_scripts": [
+    "roman"
+  ],
   "pool_sizes": {
     "kana": 14740,
     "kanji": 14396,
@@ -22,9 +23,9 @@
   "l2": {
     "names": 30,
     "filled": 0,
-    "updated": 4,
-    "miss": 26,
-    "skipped": 26,
+    "updated": 10,
+    "miss": 20,
+    "skipped": 20,
     "site_outage": 0,
     "site_failures": 0,
     "alias_attempts": 0,
@@ -32,16 +33,9 @@
     "crashed": 0,
     "dropped_values": 0,
     "sites_detail": {
-      "wikipedia": {
-        "record": 0,
-        "none": 30,
-        "error": 0,
-        "breaker": 0,
-        "crashed": 0
-      },
-      "wikidata": {
-        "record": 4,
-        "none": 26,
+      "javdatabase": {
+        "record": 10,
+        "none": 20,
         "error": 0,
         "breaker": 0,
         "crashed": 0
@@ -49,23 +43,18 @@
     },
     "stage": "l2",
     "total": 32702,
-    "shards_written": 4,
+    "shards_written": 9,
     "state_pruned": 0,
-    "stale_sites": 0,
-    "seconds": 59.7,
+    "stale_sites": 2,
+    "seconds": 87.4,
     "dropped_samples": []
   },
   "errors": [],
   "site_health": {
-    "wikidata": {
+    "javdatabase": {
       "fail_streak": 0,
       "skip_until": null,
-      "last_ok": "2027-01-02T09:34:37Z"
-    },
-    "wikipedia": {
-      "fail_streak": 0,
-      "skip_until": null,
-      "last_ok": "2027-01-02T09:34:38Z"
+      "last_ok": "2027-01-02T09:38:23Z"
     }
   }
 }
