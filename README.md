@@ -150,7 +150,7 @@ gfriends-info/
 - 每片 `items` 按 `key` 排序，减少 Git diff
 - **只写内容变了的片**：`pack()` 逐片算好字节后与磁盘上的旧文件逐字节比较，相同就跳过（`index.json` 的 `shards_written` 记本轮真正落盘几片）。一轮只补几十个人时，48 片里通常只有几片变，其余不再重写 20 多 MB
 - 写入顺序：分片 → 状态 → 最后 `index.json`
-- `index.json` 是数据更新的提交点
+- `index.json` 是数据更新的提交点；**没有片变化的一轮不刷新它的 `updated_at`**，所以它表示“这份数据上次真的变了是什么时候”，读到时间不变就是没新数据
 - 分片数变更会重排所有 key；客户端不要写死 48，按 `index.json` 的 `shard_count` 计算
 
 `index.json`：

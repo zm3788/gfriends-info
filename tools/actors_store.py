@@ -140,14 +140,34 @@ def pack(
 
     from datetime import UTC, datetime
 
+    stats = _stats_of(items)
+    # 什么都没变的轮次不要把清单刷成新时间: 否则每跑一轮就产生一次"只改了时间戳"的提交,
+    # 而且 index 的 updated_at 也就失去"这份数据上次真的变了是什么时候"这个含义。
+    previous: dict[str, Any] = {}
+    if (path := index_path(data_dir)).exists():
+        try:
+            previous = json.loads(path.read_text(encoding="utf-8"))
+        except ValueError:
+            previous = {}
+    quiet = (
+        changed == 0
+        and previous.get("total") == len(items)
+        and previous.get("count") == len(items)
+        and previous.get("stats") == stats
+        and previous.get("shard_count") == shard_count
+        and previous.get("schema") == SCHEMA
+    )
+
     index = {
         "schema": SCHEMA,
         "algorithm": ALGORITHM,
         "shard_count": shard_count,
-        "updated_at": updated_at or datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "updated_at": updated_at
+        or (previous.get("updated_at") if quiet else None)
+        or datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "total": len(items),
         "count": sum(entry["count"] for entry in written),
-        "stats": _stats_of(items),
+        "stats": stats,
         #: 本轮真正落盘的片数: 内容没变的片会跳过, 便于看"这轮到底动了多少"
         "shards_written": changed,
         "shards": written,

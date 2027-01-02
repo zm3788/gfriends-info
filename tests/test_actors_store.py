@@ -148,3 +148,18 @@ def test_pack_skips_shards_whose_bytes_are_unchanged(tmp_path: Path) -> None:
     assert third["shards_written"] == 1
     back = {item["key"]: item for item in actors_store.unpack(tmp_path)}
     assert back[items[0]["key"]]["height"] == 158
+
+
+def test_pack_keeps_index_timestamp_when_nothing_changed(tmp_path):
+    """空跑一轮不该刷新清单时间: 否则每轮都产生一次"只改时间戳"的提交。"""
+    items = [{"key": "某甲", "name": "某甲", "height": 160, "updated_at": "2027-01-01T00:00:00Z"}]
+    first = actors_store.pack(items, data_dir=tmp_path, shard_count=4)
+    second = actors_store.pack(items, data_dir=tmp_path, shard_count=4)
+    assert second["shards_written"] == 0
+    assert second["updated_at"] == first["updated_at"]
+
+    third = actors_store.pack(
+        [dict(items[0], height=161)], data_dir=tmp_path, shard_count=4, updated_at="2027-02-02T00:00:00Z"
+    )
+    assert third["shards_written"] == 1
+    assert third["updated_at"] == "2027-02-02T00:00:00Z", "内容变了,时间必须前进"
